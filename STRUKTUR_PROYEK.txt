@@ -1,0 +1,128 @@
+================================================================================
+RINGKASAN STRUKTUR PROYEK: WATCHLIST DESKTOP APP (PBO FINAL PROJECT)
+================================================================================
+
+Aplikasi ini menggunakan pola arsitektur berbasis modul (Model-Repository-Service-UI)
+untuk memisahkan logika data, penyimpanan, layanan bisnis, dan tampilan antarmuka.
+
+Berikut adalah penjelasan fungsi setiap folder dan file di dalam proyek:
+
+--------------------------------------------------------------------------------
+1. ROOT DIRECTORY (pbo-finalproject/)
+--------------------------------------------------------------------------------
+- pom.xml
+  Berkas konfigurasi Maven yang mengatur dependensi pustaka pihak ketiga
+  (SQLite JDBC, Jackson JSON, JUnit 5) dan plugin kompilasi (maven-compiler-plugin,
+  maven-shade-plugin untuk membuat standalone executable JAR).
+- mvnw.cmd
+  Maven Wrapper untuk Windows agar proyek dapat di-build tanpa perlu menginstal
+  Maven secara global di komputer.
+- run.bat
+  Script cepat untuk menjalankan aplikasi dari JAR yang telah selesai di-build.
+- build.bat
+  Script cepat untuk mengompilasi dan mengemas ulang proyek menjadi JAR.
+- dev.bat
+  Script otomatis untuk build sekaligus langsung menjalankan aplikasi.
+- README.md
+  Dokumentasi utama proyek mengenai petunjuk penggunaan dan daftar fitur aplikasi.
+
+--------------------------------------------------------------------------------
+2. FOLDER: src/main/java/com/watchlist/
+--------------------------------------------------------------------------------
+- App.java
+  Entry point utama aplikasi (memiliki method main). Bertanggung jawab untuk
+  mengatur tema Look and Feel (Java Metal / Ocean), menginisialisasi database SQLite,
+  menjalankan ReminderService di latar belakang, dan menampilkan MainFrame.
+
+--------------------------------------------------------------------------------
+3. FOLDER: src/main/java/com/watchlist/model/ (Data Models & Enums)
+--------------------------------------------------------------------------------
+Folder ini berisi entitas data yang merepresentasikan objek tontonan:
+- WatchItem.java
+  Kelas model utama (POJO) yang merepresentasikan satu item tontonan.
+  Menyimpan atribut seperti title, mediaType, status, totalEpisodes, watchedEpisodes,
+  avgDurationMin, platform, reminder, sinopsis, dan poster URL. Menyediakan method
+  kalkulasi seperti getRemainingEpisodes(), getRemainingMinutes(), dan getProgressPercent().
+- MediaType.java
+  Enum yang mendefinisikan jenis media tontonan: MOVIE, SERIES, dan ANIME.
+- WatchStatus.java
+  Enum yang mendefinisikan status progres tontonan: COMPLETE dan NOT_COMPLETE.
+
+--------------------------------------------------------------------------------
+4. FOLDER: src/main/java/com/watchlist/repository/ (Data Access Layer)
+--------------------------------------------------------------------------------
+Folder ini mengelola koneksi database dan operasi CRUD ke SQLite:
+- DatabaseManager.java
+  Mengelola koneksi SQLite (JDBC), membuat file database lokal jika belum ada,
+  serta mengeksekusi script DDL (schema.sql) untuk inisialisasi tabel saat pertama kali dijalankan.
+- WatchItemRepository.java
+  Menyediakan method operasi database seperti insert, update, delete, getById, getAll,
+  pencarian dengan filter (status, platform, media type, query text), pengurutan,
+  serta pengambilan data acak untuk fitur gacha/random picker (getRandomUnfinished).
+
+--------------------------------------------------------------------------------
+5. FOLDER: src/main/java/com/watchlist/service/ (Business Logic & Integrations)
+--------------------------------------------------------------------------------
+Folder ini menangani logika bisnis di luar manipulasi langsung UI:
+- MetadataApiService.java
+  Layanan komunikasi jaringan (HTTP) untuk auto-fill metadata tontonan:
+  * Mengakses AniList GraphQL API sebagai sumber utama data anime (tanpa API key).
+  * Menyediakan fallback otomatis ke Jikan REST API v4 jika AniList mengalami kendala.
+  * Mengakses OMDb API (metode 2-step) untuk mencari metadata film dan serial (judul, durasi,
+    poster, sinopsis).
+- ReminderService.java
+  Layanan pengingat yang berjalan di latar belakang (ScheduledExecutorService) setiap 30 detik:
+  * Memeriksa jadwal pengingat spesifik item dan menampilkan notifikasi SystemTray saat waktu tiba.
+  * Menjalankan pengingat berkala (Periodic Reminder) untuk memantau backlog yang belum selesai.
+- BackupService.java
+  Layanan untuk mengekspor seluruh data tontonan dari SQLite ke format berkas JSON,
+  serta mengimpor kembali berkas backup JSON ke dalam database.
+
+--------------------------------------------------------------------------------
+6. FOLDER: src/main/java/com/watchlist/ui/ (User Interface / Java Swing)
+--------------------------------------------------------------------------------
+Folder ini berisi seluruh antarmuka grafis (GUI) berbasis Java Swing murni:
+- MainFrame.java
+  Jendela utama aplikasi. Berisi menu bar (backup, import, periodic reminder), tombol aksi
+  (Add, Edit, Delete, Random Picker, Launch URL), bilah filter & pencarian (live search, status,
+  tipe, platform), serta tabel tontonan utama.
+- SummaryPanel.java
+  Panel dashboard analitik di bagian atas jendela utama yang menampilkan sisa total waktu tontonan
+  (backlog), total waktu selesai, jumlah film, serial, dan anime secara real-time.
+- AddEditDialog.java
+  Form dialog modal untuk menambah atau mengedit tontonan. Dilengkapi tombol pencarian metadata
+  dinamis (AniList/Jikan/OMDb), serta date & time picker interaktif beserta tombol preset waktu
+  (Hari Ini, Besok, +1 Jam) untuk reminder.
+- GachaPickerDialog.java
+  Dialog modal "Gacha Picker" untuk memilih tontonan secara acak dengan filter batas durasi maksimal
+  dan tag mood, serta tombol cepat untuk membuka tautan platform di browser default.
+- RecurringReminderDialog.java
+  Dialog pengaturan pengingat berkala (Periodic Reminder), memungkinkan pengguna menentukan
+  interval waktu pengingat (menit) atau memilih preset cepat (15m, 30m, 1h, 2h).
+- EpisodeButtonsCellRenderer.java & EpisodeButtonsCellEditor.java
+  Komponen kustom Swing (JTable Cell Renderer dan Cell Editor) yang menempatkan tombol aksi
+  + (tambah) dan - (kurang) episode langsung di dalam sel tabel tanpa harus memilih baris terlebih dahulu.
+
+--------------------------------------------------------------------------------
+7. FOLDER: src/main/resources/com/watchlist/sql/ (Database Resources)
+--------------------------------------------------------------------------------
+- schema.sql
+  Script DDL (Data Definition Language) SQL yang mendefinisikan struktur tabel 'watch_items'
+  di SQLite beserta tipe kolom, default value, dan index untuk performa pencarian.
+
+--------------------------------------------------------------------------------
+8. FOLDER: src/test/java/com/watchlist/ (Automated Unit Tests)
+--------------------------------------------------------------------------------
+Folder pengujian otomatis menggunakan JUnit 5:
+- DatabaseManagerTest.java
+  Menguji pembuatan koneksi dan inisialisasi tabel SQLite pada database sementara (in-memory/temp).
+- WatchItemRepositoryTest.java
+  Menguji operasi CRUD, filtering, sorting, dan random picker pada repository.
+- MetadataApiServiceTest.java
+  Menguji fungsionalitas parsing respons JSON dari AniList, Jikan, OMDb, serta mekanisme fallback API.
+- BackupServiceTest.java
+  Menguji keakuratan ekspor data ke JSON dan pemulihan data (restore) ke database.
+
+================================================================================
+Akhir Dokumen
+================================================================================
