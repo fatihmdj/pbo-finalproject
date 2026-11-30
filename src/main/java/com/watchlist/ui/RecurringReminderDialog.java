@@ -24,10 +24,10 @@ public class RecurringReminderDialog extends JDialog {
     private final JButton btnPreset60 = new JButton("1 Jam");
     private final JButton btnPreset120 = new JButton("2 Jam");
 
-    private final JLabel lblPreviewTitle = new JLabel("🔔 WatchList: Pengingat Tontonan!", SwingConstants.LEFT);
+    private final JLabel lblPreviewTitle = new JLabel("WatchList: Pengingat Tontonan!", SwingConstants.LEFT);
     private final JLabel lblPreviewBody = new JLabel("", SwingConstants.LEFT);
 
-    private final JButton btnTestNotification = new JButton("🔔 Test Notifikasi Sekarang");
+    private final JButton btnTestNotification = new JButton("Test Notifikasi Sekarang");
     private final JButton btnSave = new JButton("Simpan");
     private final JButton btnCancel = new JButton("Batal");
 

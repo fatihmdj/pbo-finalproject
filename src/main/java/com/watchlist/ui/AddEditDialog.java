@@ -39,7 +39,7 @@ public class AddEditDialog extends JDialog {
 
     private final JTextField txtPosterUrl = new JTextField(20);
     private final JTextArea txtSynopsis = new JTextArea(4, 24);
-    private final JButton btnAutoFill = new JButton("🔍 Search Anime (Jikan / AniList)");
+    private final JButton btnAutoFill = new JButton("Search Anime (Jikan / AniList)");
     private final JButton btnSave = new JButton("Save");
     private final JButton btnCancel = new JButton("Cancel");
 
@@ -211,13 +211,13 @@ public class AddEditDialog extends JDialog {
     private void updateAutoFillButtonLabel() {
         MediaType selected = (MediaType) cmbMediaType.getSelectedItem();
         if (selected == MediaType.ANIME) {
-            btnAutoFill.setText("🔍 Search Anime (Jikan / AniList)");
+            btnAutoFill.setText("Search Anime (Jikan / AniList)");
         } else if (selected == MediaType.MOVIE) {
-            btnAutoFill.setText("🔍 Search Movie (OMDb)");
+            btnAutoFill.setText("Search Movie (OMDb)");
         } else if (selected == MediaType.SERIES) {
-            btnAutoFill.setText("🔍 Search Series (OMDb)");
+            btnAutoFill.setText("Search Series (OMDb)");
         } else {
-            btnAutoFill.setText("🔍 Auto-Fill Metadata");
+            btnAutoFill.setText("Auto-Fill Metadata");
         }
     }
 

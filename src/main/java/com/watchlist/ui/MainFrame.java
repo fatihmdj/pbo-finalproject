@@ -36,8 +36,8 @@ public class MainFrame extends JFrame {
     private final JComboBox<String> cmbPlatformFilter = new JComboBox<>();
     private final JTextField txtSearch = new JTextField(15);
     private final JButton btnAddItem = new JButton("+ Add Item");
-    private final JButton btnGacha = new JButton("🎲 Gacha Picker");
-    private final JButton btnReminderSettings = new JButton("⏰ Set Reminder");
+    private final JButton btnGacha = new JButton("Random Picker");
+    private final JButton btnReminderSettings = new JButton("Set Reminder");
 
     private final JTable tableItems;
     private final DefaultTableModel tableModel;
@@ -45,7 +45,7 @@ public class MainFrame extends JFrame {
 
     private final JButton btnEdit = new JButton("Edit");
     private final JButton btnDelete = new JButton("Delete");
-    private final JButton btnLaunchUrl = new JButton("Launch URL 🚀");
+    private final JButton btnLaunchUrl = new JButton("Launch URL");
     private final JLabel lblStatus = new JLabel("Showing 0 of 0 items");
 
     private List<WatchItem> currentLoadedItems = new ArrayList<>();
@@ -118,7 +118,7 @@ public class MainFrame extends JFrame {
         // Tools Menu
         JMenu menuTools = new JMenu("Tools");
         JMenuItem itemGacha = new JMenuItem("Gacha Random Picker");
-        JMenuItem itemRecurringReminder = new JMenuItem("Periodic Reminder Settings... ⏰");
+        JMenuItem itemRecurringReminder = new JMenuItem("Periodic Reminder Settings...");
         JMenuItem itemRefresh = new JMenuItem("Refresh Data");
 
         itemGacha.addActionListener(e -> onOpenGacha());

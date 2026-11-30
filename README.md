@@ -15,6 +15,11 @@ Atau jalankan via terminal/CMD:
 java -jar target/watchlist-app-1.0.0-SNAPSHOT.jar
 ```
 
+## Compile/Build Aplikasi
+
+```
+.\mvnw.cmd clean package -DskipTests
+```
 ---
 
 ## Fitur-Fitur Aplikasi
@@ -38,7 +43,7 @@ java -jar target/watchlist-app-1.0.0-SNAPSHOT.jar
    - Pencarian metadata anime menggunakan **AniList GraphQL API** sebagai sumber utama tanpa API key, dengan fallback otomatis ke **Jikan REST API v4** (MyAnimeList).
    - Pencarian metadata film (*movie*) dan serial (*series*) terintegrasi dengan **OMDb API** (2-step query) untuk mengisi judul, poster, durasi, dan sinopsis secara otomatis.
    - Tombol pencarian metadata pada form input menyesuaikan fungsi dan labelnya secara dinamis sesuai tipe media yang dipilih.
-6. **Random Picker (Gacha Picker):**
+6. **Random Picker:**
    - Fitur pemilihan tontonan acak (*What to Watch Tonight?*) dari daftar tontonan yang belum selesai (*Not Complete*) dengan filter batas waktu maksimal (menit) dan tag suasana hati (*mood*).
    - Menampilkan informasi rincian hasil roll dan tombol langsung untuk membuka tautan platform tontonan di browser default.
 7. **Pengingat Desktop Fleksibel (Desktop Reminders):**

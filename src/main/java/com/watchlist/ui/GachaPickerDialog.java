@@ -15,8 +15,8 @@ public class GachaPickerDialog extends JDialog {
     private final WatchItemRepository repository;
     private final JSpinner spnMaxMinutes = new JSpinner(new SpinnerNumberModel(0, 0, 600, 10));
     private final JTextField txtMoodTag = new JTextField(12);
-    private final JButton btnPick = new JButton("🎲 Pick Random!");
-    private final JButton btnLaunch = new JButton("Launch Platform URL 🚀");
+    private final JButton btnPick = new JButton("Pick Random!");
+    private final JButton btnLaunch = new JButton("Launch Platform URL");
     private final JButton btnClose = new JButton("Close");
 
     private final JLabel lblResultTitle = new JLabel("Click 'Pick Random!' to roll your watchlist.", SwingConstants.CENTER);
@@ -106,7 +106,7 @@ public class GachaPickerDialog extends JDialog {
             currentPick = null;
         } else {
             currentPick = item;
-            lblResultTitle.setText("🎉 " + item.getTitle());
+            lblResultTitle.setText(item.getTitle());
             String platform = (item.getPlatformName() != null && !item.getPlatformName().isBlank()) ? item.getPlatformName() : "Unknown Platform";
             lblResultDetails.setText(String.format("[%s] • %d eps • %d min/ep (~%d min total) • %s",
                     item.getMediaType(),
