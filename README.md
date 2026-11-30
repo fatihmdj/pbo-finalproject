@@ -1,4 +1,4 @@
-# WatchList Desktop App — Final Project PBO
+# WatchList Desktop App - Final Project PBO
 
 Aplikasi desktop pelacak watchlist (film, serial, dan anime) dengan analisis waktu (*time-awareness*) dan integrasi API metadata otomatis, dibangun menggunakan **Java SE murni (Java Swing)** dan database tertanam **SQLite**.
 
@@ -6,9 +6,6 @@ Proyek ini dibuat untuk memenuhi tugas akhir mata kuliah **Pemrograman Berorient
 
 ## Cara Menjalankan Aplikasi
 
-
-### 1
-Jika hanya ingin langsung menguji aplikasi tanpa membuka terminal atau IDE:
 1. Masuk ke folder proyek.
 2. **Double-click** file:
    **`run.bat`**
