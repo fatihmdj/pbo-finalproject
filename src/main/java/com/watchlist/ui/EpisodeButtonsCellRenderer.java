@@ -5,19 +5,21 @@ import javax.swing.table.TableCellRenderer;
 import java.awt.*;
 
 public class EpisodeButtonsCellRenderer extends JPanel implements TableCellRenderer {
-    private final JButton btnMinus = new JButton("-");
+    private final UITheme.PillButton btnMinus = new UITheme.PillButton("-", UITheme.PINK_BG, UITheme.PINK_DARK, UITheme.PINK_BORDER, 12);
     private final JLabel lblProgress = new JLabel("", SwingConstants.CENTER);
-    private final JButton btnPlus = new JButton("+");
+    private final UITheme.PillButton btnPlus = new UITheme.PillButton("+", UITheme.MINT_BG, UITheme.MINT_DARK, UITheme.MINT_BORDER, 12);
 
     public EpisodeButtonsCellRenderer() {
-        setLayout(new FlowLayout(FlowLayout.CENTER, 4, 1));
+        setLayout(new FlowLayout(FlowLayout.CENTER, 6, 4));
         setOpaque(true);
 
-        btnMinus.setMargin(new Insets(1, 6, 1, 6));
-        btnPlus.setMargin(new Insets(1, 6, 1, 6));
+        btnMinus.setMargin(new Insets(1, 8, 2, 8));
+        btnPlus.setMargin(new Insets(1, 8, 2, 8));
         btnMinus.setFocusable(false);
         btnPlus.setFocusable(false);
-        lblProgress.setFont(new Font("SansSerif", Font.PLAIN, 12));
+
+        lblProgress.setFont(UITheme.FONT_BOLD);
+        lblProgress.setPreferredSize(new Dimension(54, 22));
 
         add(btnMinus);
         add(lblProgress);
@@ -27,13 +29,11 @@ public class EpisodeButtonsCellRenderer extends JPanel implements TableCellRende
     @Override
     public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
         if (isSelected) {
-            setBackground(table.getSelectionBackground());
-            lblProgress.setForeground(table.getSelectionForeground());
+            setBackground(UITheme.BG_SELECTED_ROW);
         } else {
-            setBackground(table.getBackground());
-            lblProgress.setForeground(table.getForeground());
+            setBackground(row % 2 == 0 ? UITheme.BG_WHITE : UITheme.BG_CREAM);
         }
-
+        lblProgress.setForeground(UITheme.TEXT_DARK);
         lblProgress.setText(value != null ? value.toString() : "");
         return this;
     }

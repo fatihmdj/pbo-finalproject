@@ -33,15 +33,15 @@ public class AddEditDialog extends JDialog {
     private final JSpinner spnReminderDate = new JSpinner(new SpinnerDateModel());
     private final JSpinner spnReminderHour = new JSpinner(new SpinnerNumberModel(20, 0, 23, 1));
     private final JSpinner spnReminderMinute = new JSpinner(new SpinnerNumberModel(0, 0, 59, 5));
-    private final JButton btnPresetToday = new JButton("Hari Ini");
-    private final JButton btnPresetTomorrow = new JButton("Besok");
-    private final JButton btnPresetPlus1H = new JButton("+1 Jam");
+    private final UITheme.PillButton btnPresetToday = new UITheme.PillButton("Hari Ini", UITheme.SKY_BG, UITheme.SKY_DARK, UITheme.SKY_BORDER, 12);
+    private final UITheme.PillButton btnPresetTomorrow = new UITheme.PillButton("Besok", UITheme.SKY_BG, UITheme.SKY_DARK, UITheme.SKY_BORDER, 12);
+    private final UITheme.PillButton btnPresetPlus1H = new UITheme.PillButton("+1 Jam", UITheme.LEMON_BG, UITheme.LEMON_DARK, UITheme.LEMON_BORDER, 12);
 
     private final JTextField txtPosterUrl = new JTextField(20);
     private final JTextArea txtSynopsis = new JTextArea(4, 24);
-    private final JButton btnAutoFill = new JButton("Search Anime (Jikan / AniList)");
-    private final JButton btnSave = new JButton("Save");
-    private final JButton btnCancel = new JButton("Cancel");
+    private final UITheme.PillButton btnAutoFill = new UITheme.PillButton("Search Anime (Jikan / AniList)", UITheme.LAVENDER_BG, UITheme.LAVENDER_DARK, UITheme.LAVENDER_BORDER, 16);
+    private final UITheme.PillButton btnSave = new UITheme.PillButton("Save Watch Item", UITheme.PINK_ACCENT, Color.WHITE, UITheme.PINK_DARK, 16);
+    private final UITheme.PillButton btnCancel = new UITheme.PillButton("Cancel", UITheme.BG_SUBTLE, UITheme.TEXT_MUTED, UITheme.BORDER_WARM, 16);
 
     private final MetadataApiService metadataApiService = new MetadataApiService();
     private WatchItem item;
@@ -56,105 +56,140 @@ public class AddEditDialog extends JDialog {
     }
 
     private void initUI() {
-        setLayout(new BorderLayout(8, 8));
-        JPanel formPanel = new JPanel(new GridBagLayout());
-        formPanel.setBorder(new EmptyBorder(12, 16, 8, 16));
+        JPanel root = new JPanel(new BorderLayout(0, 10));
+        root.setBackground(UITheme.BG_CREAM);
+        root.setBorder(new EmptyBorder(12, 14, 12, 14));
+        setContentPane(root);
+
+        // Header banner
+        UITheme.RoundedPanel headerCard = new UITheme.RoundedPanel(UITheme.PINK_BG, UITheme.PINK_BORDER, 16);
+        headerCard.setLayout(new BorderLayout());
+        headerCard.setBorder(new EmptyBorder(10, 14, 10, 14));
+        JLabel lblHeader = new JLabel(item.getId() == null ? "Add New Watchlist Item" : "Edit Watchlist Item");
+        lblHeader.setFont(UITheme.FONT_SUBTITLE);
+        lblHeader.setForeground(UITheme.PINK_DARK);
+        headerCard.add(lblHeader, BorderLayout.WEST);
+        headerCard.add(btnAutoFill, BorderLayout.EAST);
+        root.add(headerCard, BorderLayout.NORTH);
+
+        // Form inside rounded white card
+        UITheme.RoundedPanel formCard = new UITheme.RoundedPanel(UITheme.BG_WHITE, UITheme.LAVENDER_BORDER, 18);
+        formCard.setLayout(new GridBagLayout());
+        formCard.setBorder(new EmptyBorder(12, 16, 12, 16));
+
+        UITheme.styleTextField(txtTitle);
+        UITheme.styleTextField(txtPlatformName);
+        UITheme.styleTextField(txtPlatformUrl);
+        UITheme.styleTextField(txtMoodTags);
+        UITheme.styleTextField(txtPosterUrl);
+
+        cmbMediaType.setBackground(UITheme.BG_CREAM);
+        cmbMediaType.setFont(UITheme.FONT_BOLD);
+        cmbStatus.setBackground(UITheme.BG_CREAM);
+        cmbStatus.setFont(UITheme.FONT_BOLD);
 
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(4, 4, 4, 4);
+        gbc.insets = new Insets(5, 5, 5, 5);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
 
         int row = 0;
 
-        // Auto-Fill Top Banner
-        gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2;
-        formPanel.add(btnAutoFill, gbc);
-        gbc.gridwidth = 1;
-        row++;
-
         // Title
         gbc.gridx = 0; gbc.gridy = row;
-        formPanel.add(new JLabel("Title *:"), gbc);
+        formCard.add(createFieldLabel("Title *:"), gbc);
         gbc.gridx = 1;
-        formPanel.add(txtTitle, gbc);
+        formCard.add(txtTitle, gbc);
         row++;
 
         // Media Type
         gbc.gridx = 0; gbc.gridy = row;
-        formPanel.add(new JLabel("Media Type:"), gbc);
+        formCard.add(createFieldLabel("Media Type:"), gbc);
         gbc.gridx = 1;
-        formPanel.add(cmbMediaType, gbc);
+        formCard.add(cmbMediaType, gbc);
         row++;
 
         // Status
         gbc.gridx = 0; gbc.gridy = row;
-        formPanel.add(new JLabel("Status:"), gbc);
+        formCard.add(createFieldLabel("Status:"), gbc);
         gbc.gridx = 1;
-        formPanel.add(cmbStatus, gbc);
+        formCard.add(cmbStatus, gbc);
         row++;
 
         // Episodes: Watched / Total
-        JPanel epPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-        epPanel.add(new JLabel("Watched:"));
+        JPanel epPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        epPanel.setOpaque(false);
+        epPanel.add(createFieldLabel("Watched:"));
         epPanel.add(spnWatchedEpisodes);
-        epPanel.add(new JLabel(" / Total:"));
+        epPanel.add(createFieldLabel(" / Total:"));
         epPanel.add(spnTotalEpisodes);
 
         gbc.gridx = 0; gbc.gridy = row;
-        formPanel.add(new JLabel("Episodes:"), gbc);
+        formCard.add(createFieldLabel("Episodes:"), gbc);
         gbc.gridx = 1;
-        formPanel.add(epPanel, gbc);
+        formCard.add(epPanel, gbc);
         row++;
 
         // Avg Duration
         gbc.gridx = 0; gbc.gridy = row;
-        formPanel.add(new JLabel("Avg Duration (min):"), gbc);
+        formCard.add(createFieldLabel("Avg Duration (min):"), gbc);
         gbc.gridx = 1;
-        formPanel.add(spnAvgDuration, gbc);
+        formCard.add(spnAvgDuration, gbc);
         row++;
 
         // Platform Name
         gbc.gridx = 0; gbc.gridy = row;
-        formPanel.add(new JLabel("Platform Name:"), gbc);
+        formCard.add(createFieldLabel("Platform Name:"), gbc);
         gbc.gridx = 1;
-        formPanel.add(txtPlatformName, gbc);
+        formCard.add(txtPlatformName, gbc);
         row++;
 
         // Platform URL
         gbc.gridx = 0; gbc.gridy = row;
-        formPanel.add(new JLabel("Platform URL / Path:"), gbc);
+        formCard.add(createFieldLabel("Platform URL / Path:"), gbc);
         gbc.gridx = 1;
-        formPanel.add(txtPlatformUrl, gbc);
+        formCard.add(txtPlatformUrl, gbc);
         row++;
 
         // Mood Tags
         gbc.gridx = 0; gbc.gridy = row;
-        formPanel.add(new JLabel("Mood Tags (comma-sep):"), gbc);
+        formCard.add(createFieldLabel("Mood Tags (comma-sep):"), gbc);
         gbc.gridx = 1;
-        formPanel.add(txtMoodTags, gbc);
+        formCard.add(txtMoodTags, gbc);
         row++;
 
         // Reminder At (Interactive Date & Time Picker)
         spnReminderDate.setEditor(new JSpinner.DateEditor(spnReminderDate, "yyyy-MM-dd"));
+        chkEnableReminder.setOpaque(false);
+        chkEnableReminder.setFont(UITheme.FONT_BOLD);
+        chkEnableReminder.setForeground(UITheme.LEMON_DARK);
 
-        JPanel reminderPanel = new JPanel(new BorderLayout(4, 4));
+        UITheme.RoundedPanel reminderPanel = new UITheme.RoundedPanel(UITheme.LEMON_BG, UITheme.LEMON_BORDER, 14);
+        reminderPanel.setLayout(new BorderLayout(4, 4));
+        reminderPanel.setBorder(new EmptyBorder(6, 10, 8, 10));
         reminderPanel.add(chkEnableReminder, BorderLayout.NORTH);
 
-        JPanel pickersPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-        pickersPanel.add(new JLabel("Tgl:"));
+        JPanel pickersPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
+        pickersPanel.setOpaque(false);
+        pickersPanel.add(createFieldLabel("Tgl:"));
         pickersPanel.add(spnReminderDate);
-        pickersPanel.add(new JLabel(" Jam:"));
+        pickersPanel.add(createFieldLabel(" Jam:"));
         pickersPanel.add(spnReminderHour);
-        pickersPanel.add(new JLabel(":"));
+        pickersPanel.add(createFieldLabel(":"));
         pickersPanel.add(spnReminderMinute);
 
-        JPanel presetsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        btnPresetToday.setMargin(new Insets(3, 9, 3, 9));
+        btnPresetTomorrow.setMargin(new Insets(3, 9, 3, 9));
+        btnPresetPlus1H.setMargin(new Insets(3, 9, 3, 9));
+
+        JPanel presetsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        presetsPanel.setOpaque(false);
         presetsPanel.add(btnPresetToday);
         presetsPanel.add(btnPresetTomorrow);
         presetsPanel.add(btnPresetPlus1H);
 
         JPanel controlsHolder = new JPanel(new GridLayout(2, 1, 2, 2));
+        controlsHolder.setOpaque(false);
         controlsHolder.add(pickersPanel);
         controlsHolder.add(presetsPanel);
         reminderPanel.add(controlsHolder, BorderLayout.CENTER);
@@ -167,35 +202,39 @@ public class AddEditDialog extends JDialog {
         btnPresetPlus1H.addActionListener(e -> onPresetPlus1H());
 
         gbc.gridx = 0; gbc.gridy = row;
-        formPanel.add(new JLabel("Reminder:"), gbc);
+        formCard.add(createFieldLabel("Reminder:"), gbc);
         gbc.gridx = 1;
-        formPanel.add(reminderPanel, gbc);
+        formCard.add(reminderPanel, gbc);
         row++;
 
         // Poster URL
         gbc.gridx = 0; gbc.gridy = row;
-        formPanel.add(new JLabel("Poster URL:"), gbc);
+        formCard.add(createFieldLabel("Poster URL:"), gbc);
         gbc.gridx = 1;
-        formPanel.add(txtPosterUrl, gbc);
+        formCard.add(txtPosterUrl, gbc);
         row++;
 
         // Synopsis
         txtSynopsis.setLineWrap(true);
         txtSynopsis.setWrapStyleWord(true);
+        txtSynopsis.setFont(UITheme.FONT_BODY);
+        txtSynopsis.setBorder(new EmptyBorder(6, 8, 6, 8));
         JScrollPane scrollSynopsis = new JScrollPane(txtSynopsis);
+        scrollSynopsis.setBorder(new UITheme.RoundedLineBorder(UITheme.LAVENDER_BORDER, 14, 1));
         gbc.gridx = 0; gbc.gridy = row;
-        formPanel.add(new JLabel("Synopsis:"), gbc);
+        formCard.add(createFieldLabel("Synopsis:"), gbc);
         gbc.gridx = 1;
-        formPanel.add(scrollSynopsis, gbc);
+        formCard.add(scrollSynopsis, gbc);
         row++;
 
-        add(formPanel, BorderLayout.CENTER);
+        root.add(formCard, BorderLayout.CENTER);
 
         // Buttons Panel
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
-        buttonPanel.add(btnSave);
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+        buttonPanel.setOpaque(false);
         buttonPanel.add(btnCancel);
-        add(buttonPanel, BorderLayout.SOUTH);
+        buttonPanel.add(btnSave);
+        root.add(buttonPanel, BorderLayout.SOUTH);
 
         // Wire Actions
         cmbMediaType.addActionListener(e -> updateAutoFillButtonLabel());
@@ -206,6 +245,13 @@ public class AddEditDialog extends JDialog {
         updateAutoFillButtonLabel();
         pack();
         setLocationRelativeTo(getOwner());
+    }
+
+    private JLabel createFieldLabel(String text) {
+        JLabel lbl = new JLabel(text);
+        lbl.setFont(UITheme.FONT_BOLD);
+        lbl.setForeground(UITheme.TEXT_DARK);
+        return lbl;
     }
 
     private void updateAutoFillButtonLabel() {

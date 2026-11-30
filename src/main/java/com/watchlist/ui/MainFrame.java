@@ -13,14 +13,16 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableRowSorter;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.RoundRectangle2D;
 import java.io.File;
 import java.net.URI;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -34,18 +36,19 @@ public class MainFrame extends JFrame {
     private final JComboBox<String> cmbStatusFilter = new JComboBox<>();
     private final JComboBox<String> cmbTypeFilter = new JComboBox<>();
     private final JComboBox<String> cmbPlatformFilter = new JComboBox<>();
-    private final JTextField txtSearch = new JTextField(15);
-    private final JButton btnAddItem = new JButton("+ Add Item");
-    private final JButton btnGacha = new JButton("Random Picker");
-    private final JButton btnReminderSettings = new JButton("Set Reminder");
+    private final JTextField txtSearch = new JTextField(14);
+
+    private final UITheme.PillButton btnAddItem = new UITheme.PillButton("+ Add Item", UITheme.PINK_ACCENT, Color.WHITE, UITheme.PINK_DARK);
+    private final UITheme.PillButton btnGacha = new UITheme.PillButton("Gacha Picker", UITheme.LAVENDER_BG, UITheme.LAVENDER_DARK, UITheme.LAVENDER_BORDER);
+    private final UITheme.PillButton btnReminderSettings = new UITheme.PillButton("Set Reminder", UITheme.LEMON_BG, UITheme.LEMON_DARK, UITheme.LEMON_BORDER);
 
     private final JTable tableItems;
     private final DefaultTableModel tableModel;
     private TableRowSorter<DefaultTableModel> sorter;
 
-    private final JButton btnEdit = new JButton("Edit");
-    private final JButton btnDelete = new JButton("Delete");
-    private final JButton btnLaunchUrl = new JButton("Launch URL");
+    private final UITheme.PillButton btnEdit = new UITheme.PillButton("Edit Item", UITheme.SKY_BG, UITheme.SKY_DARK, UITheme.SKY_BORDER);
+    private final UITheme.PillButton btnDelete = new UITheme.PillButton("Delete", UITheme.PINK_BG, UITheme.PINK_DARK, UITheme.PINK_BORDER);
+    private final UITheme.PillButton btnLaunchUrl = new UITheme.PillButton("Launch URL", UITheme.MINT_BG, UITheme.MINT_DARK, UITheme.MINT_BORDER);
     private final JLabel lblStatus = new JLabel("Showing 0 of 0 items");
 
     private List<WatchItem> currentLoadedItems = new ArrayList<>();
@@ -72,8 +75,20 @@ public class MainFrame extends JFrame {
 
         tableItems = new JTable(tableModel);
         tableItems.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tableItems.setRowHeight(28);
-        tableItems.getTableHeader().setReorderingAllowed(false);
+        tableItems.setRowHeight(40);
+        tableItems.setShowGrid(false);
+        tableItems.setIntercellSpacing(new Dimension(0, 0));
+        tableItems.setBackground(UITheme.BG_WHITE);
+        tableItems.setForeground(UITheme.TEXT_DARK);
+        tableItems.setSelectionBackground(UITheme.BG_SELECTED_ROW);
+        tableItems.setSelectionForeground(UITheme.TEXT_DARK);
+        tableItems.setFont(UITheme.FONT_BODY);
+
+        JTableHeader header = tableItems.getTableHeader();
+        header.setReorderingAllowed(false);
+        header.setPreferredSize(new Dimension(header.getWidth(), 36));
+        header.setDefaultRenderer(new PastelHeaderRenderer());
+
         sorter = new TableRowSorter<>(tableModel);
         tableItems.setRowSorter(sorter);
 
@@ -83,14 +98,31 @@ public class MainFrame extends JFrame {
         sorter.setComparator(5, (o1, o2) -> Integer.compare(parseWatchedCount(o1), parseWatchedCount(o2)));
         sorter.setComparator(6, (o1, o2) -> Integer.compare(parseMinutes(o1), parseMinutes(o2)));
 
-        // Progress column renderer
-        tableItems.getColumnModel().getColumn(4).setCellRenderer(new ProgressCellRenderer());
+        // Custom Cell Renderers for Pastel Badges & Progress Bar
+        tableItems.setDefaultRenderer(Object.class, new StripedCellRenderer());
+        tableItems.getColumnModel().getColumn(0).setCellRenderer(new IdCellRenderer());
+        tableItems.getColumnModel().getColumn(0).setPreferredWidth(46);
+        tableItems.getColumnModel().getColumn(0).setMaxWidth(56);
 
-        // Episode buttons renderer and editor
+        tableItems.getColumnModel().getColumn(1).setCellRenderer(new TitleCellRenderer());
+        tableItems.getColumnModel().getColumn(1).setPreferredWidth(210);
+
+        tableItems.getColumnModel().getColumn(2).setCellRenderer(new TypeBadgeRenderer());
+        tableItems.getColumnModel().getColumn(2).setPreferredWidth(92);
+
+        tableItems.getColumnModel().getColumn(3).setCellRenderer(new StatusBadgeRenderer());
+        tableItems.getColumnModel().getColumn(3).setPreferredWidth(115);
+
+        tableItems.getColumnModel().getColumn(4).setCellRenderer(new ProgressCellRenderer());
+        tableItems.getColumnModel().getColumn(4).setPreferredWidth(145);
+
         tableItems.getColumnModel().getColumn(5).setCellRenderer(new EpisodeButtonsCellRenderer());
         tableItems.getColumnModel().getColumn(5).setCellEditor(new EpisodeButtonsCellEditor(tableItems, repository, this));
-        tableItems.getColumnModel().getColumn(5).setPreferredWidth(140);
-        tableItems.getColumnModel().getColumn(5).setMinWidth(120);
+        tableItems.getColumnModel().getColumn(5).setPreferredWidth(145);
+        tableItems.getColumnModel().getColumn(5).setMinWidth(130);
+
+        tableItems.getColumnModel().getColumn(6).setCellRenderer(new TimeCellRenderer());
+        tableItems.getColumnModel().getColumn(7).setCellRenderer(new PlatformCellRenderer());
 
         initMenuBar();
         initUI();
@@ -99,6 +131,8 @@ public class MainFrame extends JFrame {
 
     private void initMenuBar() {
         JMenuBar menuBar = new JMenuBar();
+        menuBar.setBackground(UITheme.BG_WHITE);
+        menuBar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, UITheme.LAVENDER_BORDER));
 
         // File Menu
         JMenu menuFile = new JMenu("File");
@@ -133,7 +167,7 @@ public class MainFrame extends JFrame {
         JMenu menuHelp = new JMenu("Help");
         JMenuItem itemAbout = new JMenuItem("About");
         itemAbout.addActionListener(e -> JOptionPane.showMessageDialog(this,
-                "Local WatchList Desktop App\nPBO Final Project\nBuilt with Java 21 & Pure Java Swing (Metal/Ocean).",
+                "Local WatchList Desktop App\nPBO Final Project - Pastel Candy-Pop Edition\nBuilt with Pure Java Swing & SQLite.",
                 "About WatchList", JOptionPane.INFORMATION_MESSAGE));
         menuHelp.add(itemAbout);
 
@@ -153,21 +187,58 @@ public class MainFrame extends JFrame {
             }
         });
 
-        setSize(1000, 680);
-        setMinimumSize(new Dimension(800, 500));
+        setSize(1080, 720);
+        setMinimumSize(new Dimension(880, 540));
         setLocationRelativeTo(null);
 
-        setLayout(new BorderLayout(8, 8));
+        JPanel rootContainer = new JPanel(new BorderLayout(0, 8));
+        rootContainer.setBackground(UITheme.BG_CREAM);
+        setContentPane(rootContainer);
 
-        // North: Summary Analytics
-        add(summaryPanel, BorderLayout.NORTH);
+        // Top Header + Summary Bento Cards
+        JPanel topWrapper = new JPanel(new BorderLayout(0, 4));
+        topWrapper.setOpaque(false);
 
-        // Center: Filter Bar + Table
-        JPanel centerPanel = new JPanel(new BorderLayout(6, 6));
-        centerPanel.setBorder(new EmptyBorder(0, 10, 0, 10));
+        JPanel brandBanner = new JPanel(new BorderLayout());
+        brandBanner.setOpaque(false);
+        brandBanner.setBorder(new EmptyBorder(12, 16, 0, 16));
 
-        // Top Filter Bar
-        JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JLabel lblAppTitle = new JLabel("WatchList Studio");
+        lblAppTitle.setFont(UITheme.FONT_TITLE);
+        lblAppTitle.setForeground(UITheme.TEXT_DARK);
+
+        JLabel lblAppSub = new JLabel("  •  Time-Aware Anime, Series & Movie Tracker");
+        lblAppSub.setFont(UITheme.FONT_BODY);
+        lblAppSub.setForeground(UITheme.TEXT_MUTED);
+
+        JPanel titleCluster = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        titleCluster.setOpaque(false);
+        titleCluster.add(lblAppTitle);
+        titleCluster.add(lblAppSub);
+
+        JPanel actionCluster = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        actionCluster.setOpaque(false);
+        actionCluster.add(btnGacha);
+        actionCluster.add(btnReminderSettings);
+        actionCluster.add(btnAddItem);
+
+        brandBanner.add(titleCluster, BorderLayout.WEST);
+        brandBanner.add(actionCluster, BorderLayout.EAST);
+
+        topWrapper.add(brandBanner, BorderLayout.NORTH);
+        topWrapper.add(summaryPanel, BorderLayout.CENTER);
+        rootContainer.add(topWrapper, BorderLayout.NORTH);
+
+        // Center: Filter Card + Rounded Table Card
+        JPanel centerPanel = new JPanel(new BorderLayout(0, 10));
+        centerPanel.setOpaque(false);
+        centerPanel.setBorder(new EmptyBorder(2, 14, 2, 14));
+
+        // Top Filter Bar inside a white rounded card
+        UITheme.RoundedPanel filterCard = new UITheme.RoundedPanel(UITheme.BG_WHITE, UITheme.LAVENDER_BORDER, 16);
+        filterCard.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 8));
+        filterCard.setBorder(new EmptyBorder(2, 8, 2, 8));
+
         cmbStatusFilter.addItem("All Statuses");
         for (WatchStatus status : WatchStatus.values()) {
             cmbStatusFilter.addItem(status.name());
@@ -180,36 +251,56 @@ public class MainFrame extends JFrame {
 
         cmbPlatformFilter.addItem("All Platforms");
 
-        filterBar.add(new JLabel("Status:"));
-        filterBar.add(cmbStatusFilter);
-        filterBar.add(new JLabel("Type:"));
-        filterBar.add(cmbTypeFilter);
-        filterBar.add(new JLabel("Platform:"));
-        filterBar.add(cmbPlatformFilter);
-        filterBar.add(new JLabel("Search:"));
-        filterBar.add(txtSearch);
-        filterBar.add(btnAddItem);
-        filterBar.add(btnGacha);
-        filterBar.add(btnReminderSettings);
+        styleComboBox(cmbStatusFilter);
+        styleComboBox(cmbTypeFilter);
+        styleComboBox(cmbPlatformFilter);
+        UITheme.styleTextField(txtSearch);
 
-        centerPanel.add(filterBar, BorderLayout.NORTH);
-        centerPanel.add(new JScrollPane(tableItems), BorderLayout.CENTER);
+        filterCard.add(createFilterLabel("Status:"));
+        filterCard.add(cmbStatusFilter);
+        filterCard.add(createFilterLabel("Type:"));
+        filterCard.add(cmbTypeFilter);
+        filterCard.add(createFilterLabel("Platform:"));
+        filterCard.add(cmbPlatformFilter);
+        filterCard.add(createFilterLabel("Search:"));
+        filterCard.add(txtSearch);
 
-        add(centerPanel, BorderLayout.CENTER);
+        centerPanel.add(filterCard, BorderLayout.NORTH);
 
-        // South: Action Buttons & Status Label
+        // Table inside rounded container
+        UITheme.RoundedPanel tableCard = new UITheme.RoundedPanel(UITheme.BG_WHITE, UITheme.LAVENDER_BORDER, 18);
+        tableCard.setLayout(new BorderLayout());
+        tableCard.setBorder(new EmptyBorder(4, 4, 6, 4));
+
+        JScrollPane scrollPane = new JScrollPane(tableItems);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.getViewport().setBackground(UITheme.BG_WHITE);
+        tableCard.add(scrollPane, BorderLayout.CENTER);
+
+        centerPanel.add(tableCard, BorderLayout.CENTER);
+        rootContainer.add(centerPanel, BorderLayout.CENTER);
+
+        // South: Action Buttons & Status Pill
         JPanel bottomPanel = new JPanel(new BorderLayout(8, 8));
-        bottomPanel.setBorder(new EmptyBorder(4, 10, 8, 10));
+        bottomPanel.setOpaque(false);
+        bottomPanel.setBorder(new EmptyBorder(2, 14, 12, 14));
 
         JPanel actionButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        actionButtons.setOpaque(false);
         actionButtons.add(btnEdit);
         actionButtons.add(btnDelete);
         actionButtons.add(btnLaunchUrl);
 
+        lblStatus.setFont(UITheme.FONT_SMALL);
+        lblStatus.setForeground(UITheme.LAVENDER_DARK);
+        lblStatus.setOpaque(true);
+        lblStatus.setBackground(UITheme.LAVENDER_BG);
+        lblStatus.setBorder(UITheme.createRoundedCardBorder(UITheme.LAVENDER_BORDER, 14, 5, 12));
+
         bottomPanel.add(actionButtons, BorderLayout.WEST);
         bottomPanel.add(lblStatus, BorderLayout.EAST);
 
-        add(bottomPanel, BorderLayout.SOUTH);
+        rootContainer.add(bottomPanel, BorderLayout.SOUTH);
 
         // Wire Event Listeners
         btnAddItem.addActionListener(e -> onAddItem());
@@ -237,6 +328,20 @@ public class MainFrame extends JFrame {
                 }
             }
         });
+    }
+
+    private JLabel createFilterLabel(String text) {
+        JLabel lbl = new JLabel(text);
+        lbl.setFont(UITheme.FONT_BOLD);
+        lbl.setForeground(UITheme.TEXT_MUTED);
+        return lbl;
+    }
+
+    private void styleComboBox(JComboBox<String> combo) {
+        combo.setFont(UITheme.FONT_BOLD);
+        combo.setBackground(UITheme.BG_CREAM);
+        combo.setForeground(UITheme.TEXT_DARK);
+        combo.setBorder(new UITheme.RoundedLineBorder(UITheme.LAVENDER_BORDER, 12, 1));
     }
 
     private void onAddItem() {
@@ -372,16 +477,9 @@ public class MainFrame extends JFrame {
     }
 
     public void refreshAllData() {
-        // Refresh summary stats
         summaryPanel.updateStats(repository.getDashboardStats());
-
-        // Refresh all items from DB
         currentLoadedItems = repository.findAll(null, null, null);
-
-        // Update platform dropdown filter items
         updatePlatformDropdown();
-
-        // Populate table
         filterTableData();
     }
 
@@ -487,30 +585,215 @@ public class MainFrame extends JFrame {
         return 0;
     }
 
-    private static class ProgressCellRenderer extends DefaultTableCellRenderer {
-        private final JProgressBar progressBar = new JProgressBar(0, 100);
+    // ========================================================
+    // CUSTOM PASTEL RENDERERS FOR PURE JAVA SWING
+    // ========================================================
 
-        public ProgressCellRenderer() {
-            progressBar.setStringPainted(true);
-            progressBar.setBorderPainted(false);
+    private static class PastelHeaderRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            lbl.setBackground(UITheme.LAVENDER_BG);
+            lbl.setForeground(UITheme.LAVENDER_DARK);
+            lbl.setFont(UITheme.FONT_SMALL);
+            lbl.setText(value != null ? value.toString().toUpperCase() : "");
+            lbl.setHorizontalAlignment(column == 0 || column == 2 || column == 3 || column == 5 ? SwingConstants.CENTER : SwingConstants.LEFT);
+            lbl.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(0, 0, 2, 0, UITheme.LAVENDER_BORDER),
+                    new EmptyBorder(6, 10, 6, 10)
+            ));
+            return lbl;
+        }
+    }
+
+    private static class StripedCellRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            lbl.setFont(UITheme.FONT_BODY);
+            lbl.setForeground(UITheme.TEXT_DARK);
+            lbl.setBackground(isSelected ? UITheme.BG_SELECTED_ROW : (row % 2 == 0 ? UITheme.BG_WHITE : UITheme.BG_CREAM));
+            lbl.setBorder(new EmptyBorder(0, 10, 0, 10));
+            return lbl;
+        }
+    }
+
+    private static class IdCellRenderer extends StripedCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            lbl.setHorizontalAlignment(SwingConstants.CENTER);
+            lbl.setForeground(UITheme.TEXT_MUTED);
+            lbl.setFont(UITheme.FONT_BOLD);
+            return lbl;
+        }
+    }
+
+    private static class TitleCellRenderer extends StripedCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            lbl.setFont(UITheme.FONT_BOLD);
+            lbl.setForeground(UITheme.TEXT_DARK);
+            return lbl;
+        }
+    }
+
+    private static class TimeCellRenderer extends StripedCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            lbl.setFont(UITheme.FONT_BOLD);
+            lbl.setForeground(UITheme.PINK_DARK);
+            return lbl;
+        }
+    }
+
+    private static class PlatformCellRenderer extends StripedCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            lbl.setForeground(UITheme.SKY_DARK);
+            lbl.setFont(UITheme.FONT_BOLD);
+            return lbl;
+        }
+    }
+
+    private static class PillBadgeCellRenderer extends JPanel implements TableCellRenderer {
+        private final JLabel badgeLabel = new JLabel("", SwingConstants.CENTER);
+        private Color pillBg = UITheme.LAVENDER_BG;
+        private Color pillBorder = UITheme.LAVENDER_BORDER;
+
+        public PillBadgeCellRenderer() {
+            setLayout(new GridBagLayout());
+            setOpaque(true);
+            badgeLabel.setFont(UITheme.FONT_SMALL);
+            badgeLabel.setBorder(new EmptyBorder(3, 10, 3, 10));
+            add(badgeLabel);
+        }
+
+        protected void configureBadge(String text, Color bg, Color fg, Color border) {
+            badgeLabel.setText(text);
+            badgeLabel.setForeground(fg);
+            this.pillBg = bg;
+            this.pillBorder = border;
+        }
+
+        @Override
+        protected void paintChildren(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int bx = badgeLabel.getX();
+            int by = badgeLabel.getY();
+            int bw = badgeLabel.getWidth();
+            int bh = badgeLabel.getHeight();
+            g2.setColor(pillBg);
+            g2.fill(new RoundRectangle2D.Double(bx, by, bw, bh, 14, 14));
+            g2.setColor(pillBorder);
+            g2.setStroke(new BasicStroke(1.2f));
+            g2.draw(new RoundRectangle2D.Double(bx, by, bw - 1, bh - 1, 14, 14));
+            g2.dispose();
+            super.paintChildren(g);
         }
 
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            setBackground(isSelected ? UITheme.BG_SELECTED_ROW : (row % 2 == 0 ? UITheme.BG_WHITE : UITheme.BG_CREAM));
+            return this;
+        }
+    }
+
+    private static class TypeBadgeRenderer extends PillBadgeCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            String type = value != null ? value.toString() : "";
+            if ("ANIME".equalsIgnoreCase(type)) {
+                configureBadge("ANIME", UITheme.LAVENDER_BG, UITheme.LAVENDER_DARK, UITheme.LAVENDER_BORDER);
+            } else if ("MOVIE".equalsIgnoreCase(type)) {
+                configureBadge("MOVIE", UITheme.PEACH_BG, UITheme.PEACH_DARK, UITheme.PEACH_BORDER);
+            } else {
+                configureBadge("SERIES", UITheme.SKY_BG, UITheme.SKY_DARK, UITheme.SKY_BORDER);
+            }
+            return this;
+        }
+    }
+
+    private static class StatusBadgeRenderer extends PillBadgeCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            String status = value != null ? value.toString() : "";
+            if ("COMPLETE".equalsIgnoreCase(status)) {
+                configureBadge("COMPLETE", UITheme.MINT_BG, UITheme.MINT_DARK, UITheme.MINT_BORDER);
+            } else {
+                configureBadge("NOT COMPLETE", UITheme.LEMON_BG, UITheme.LEMON_DARK, UITheme.LEMON_BORDER);
+            }
+            return this;
+        }
+    }
+
+    private static class ProgressCellRenderer extends JPanel implements TableCellRenderer {
+        private int percent = 0;
+        private String labelText = "0/0 (0%)";
+
+        public ProgressCellRenderer() {
+            setOpaque(true);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            setBackground(isSelected ? UITheme.BG_SELECTED_ROW : (row % 2 == 0 ? UITheme.BG_WHITE : UITheme.BG_CREAM));
             if (value != null) {
-                String valStr = value.toString();
-                // Format: X/Y (Z%)
-                int percentIndex = valStr.indexOf('(');
-                if (percentIndex != -1 && valStr.endsWith("%)")) {
+                labelText = value.toString();
+                int pStart = labelText.indexOf('(');
+                if (pStart != -1 && labelText.endsWith("%)")) {
                     try {
-                        String pct = valStr.substring(percentIndex + 1, valStr.length() - 2).trim();
-                        progressBar.setValue((int) Double.parseDouble(pct));
-                        progressBar.setString(valStr);
-                        return progressBar;
-                    } catch (Exception ignored) {}
+                        String pct = labelText.substring(pStart + 1, labelText.length() - 2).trim();
+                        percent = (int) Math.round(Double.parseDouble(pct));
+                    } catch (Exception ignored) {
+                        percent = 0;
+                    }
                 }
             }
-            return super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            return this;
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            int padX = 10;
+            int barW = getWidth() - (padX * 2);
+            int barH = 18;
+            int barY = (getHeight() - barH) / 2;
+
+            // Track
+            g2.setColor(UITheme.LAVENDER_BG);
+            g2.fill(new RoundRectangle2D.Double(padX, barY, barW, barH, 12, 12));
+
+            // Fill gradient
+            int fillW = (int) Math.round((barW * Math.min(100, Math.max(0, percent))) / 100.0);
+            if (fillW > 0) {
+                Color startColor = percent >= 100 ? UITheme.MINT_ACCENT : UITheme.PINK_ACCENT;
+                Color endColor = percent >= 100 ? UITheme.SKY_ACCENT : UITheme.LAVENDER_ACCENT;
+                GradientPaint gp = new GradientPaint(padX, barY, startColor, padX + barW, barY, endColor);
+                g2.setPaint(gp);
+                g2.fill(new RoundRectangle2D.Double(padX, barY, Math.max(fillW, 10), barH, 12, 12));
+            }
+
+            // Label text
+            g2.setFont(UITheme.FONT_SMALL);
+            FontMetrics fm = g2.getFontMetrics();
+            int textW = fm.stringWidth(labelText);
+            int textX = padX + (barW - textW) / 2;
+            int textY = barY + ((barH - fm.getHeight()) / 2) + fm.getAscent();
+
+            g2.setColor(percent > 52 ? Color.WHITE : UITheme.TEXT_DARK);
+            g2.drawString(labelText, textX, textY);
+            g2.dispose();
         }
     }
 }

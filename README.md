@@ -12,7 +12,7 @@ Proyek ini dibuat untuk memenuhi tugas akhir mata kuliah **Pemrograman Berorient
 
 Atau jalankan via terminal/CMD:
 ```powershell
-java -jar target/WatchListApp.jar
+java -jar target/watchlist-app-1.0.0-SNAPSHOT.jar
 ```
 
 ## Compile/Build Aplikasi
@@ -77,5 +77,5 @@ pbo-finalproject/
 │   │       └── schema.sql                # DDL Database SQLite
 │   └── test/java/com/watchlist/
 └── target/
-    └── WatchListApp.jar
+    └── watchlist-app-1.0.0-SNAPSHOT.jar
 ```

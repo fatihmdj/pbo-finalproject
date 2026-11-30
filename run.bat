@@ -1,18 +1,9 @@
 @echo off
-title WatchList Desktop App
+set "JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-17.0.15.6-hotspot"
+set "PATH=%JAVA_HOME%\bin;%PATH%"
 cd /d "%~dp0"
-echo Starting WatchList Desktop App...
-
-if exist "C:\Program Files\Java\jdk-21\bin\java.exe" (
-    if exist "target\WatchListApp.jar" (
-        "C:\Program Files\Java\jdk-21\bin\java.exe" -jar "target\WatchListApp.jar"
-    ) else (
-        "C:\Program Files\Java\jdk-21\bin\java.exe" -jar "target\watchlist-app-1.0.0-SNAPSHOT.jar"
-    )
-) else (
-    if exist "target\WatchListApp.jar" (
-        java -jar "target\WatchListApp.jar"
-    ) else (
-        java -jar "target\watchlist-app-1.0.0-SNAPSHOT.jar"
-    )
+if not exist "target\watchlist-app-1.0.0-SNAPSHOT.jar" (
+    echo File JAR belum ditemukan. Memulai proses build...
+    call .\mvnw.cmd clean package -DskipTests
 )
+start javaw -jar "target\watchlist-app-1.0.0-SNAPSHOT.jar"

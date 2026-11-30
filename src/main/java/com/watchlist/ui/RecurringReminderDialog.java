@@ -6,10 +6,7 @@ import com.watchlist.repository.WatchItemRepository;
 import com.watchlist.service.ReminderService;
 
 import javax.swing.*;
-import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.EtchedBorder;
-import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.util.List;
 
@@ -19,17 +16,17 @@ public class RecurringReminderDialog extends JDialog {
 
     private final JCheckBox chkEnabled = new JCheckBox("Aktifkan Pengingat Berkala (Periodic Reminder)");
     private final JSpinner spnInterval;
-    private final JButton btnPreset15 = new JButton("15 Menit");
-    private final JButton btnPreset30 = new JButton("30 Menit");
-    private final JButton btnPreset60 = new JButton("1 Jam");
-    private final JButton btnPreset120 = new JButton("2 Jam");
+    private final UITheme.PillButton btnPreset15 = new UITheme.PillButton("15 Menit", UITheme.SKY_BG, UITheme.SKY_DARK, UITheme.SKY_BORDER, 14);
+    private final UITheme.PillButton btnPreset30 = new UITheme.PillButton("30 Menit", UITheme.SKY_BG, UITheme.SKY_DARK, UITheme.SKY_BORDER, 14);
+    private final UITheme.PillButton btnPreset60 = new UITheme.PillButton("1 Jam", UITheme.SKY_BG, UITheme.SKY_DARK, UITheme.SKY_BORDER, 14);
+    private final UITheme.PillButton btnPreset120 = new UITheme.PillButton("2 Jam", UITheme.SKY_BG, UITheme.SKY_DARK, UITheme.SKY_BORDER, 14);
 
     private final JLabel lblPreviewTitle = new JLabel("WatchList: Pengingat Tontonan!", SwingConstants.LEFT);
     private final JLabel lblPreviewBody = new JLabel("", SwingConstants.LEFT);
 
-    private final JButton btnTestNotification = new JButton("Test Notifikasi Sekarang");
-    private final JButton btnSave = new JButton("Simpan");
-    private final JButton btnCancel = new JButton("Batal");
+    private final UITheme.PillButton btnTestNotification = new UITheme.PillButton("Test Notifikasi Sekarang", UITheme.LEMON_BG, UITheme.LEMON_DARK, UITheme.LEMON_BORDER, 16);
+    private final UITheme.PillButton btnSave = new UITheme.PillButton("Simpan", UITheme.PINK_ACCENT, Color.WHITE, UITheme.PINK_DARK, 16);
+    private final UITheme.PillButton btnCancel = new UITheme.PillButton("Batal", UITheme.BG_SUBTLE, UITheme.TEXT_MUTED, UITheme.BORDER_WARM, 16);
 
     public RecurringReminderDialog(Frame owner, ReminderService reminderService, WatchItemRepository repository) {
         super(owner, "Periodic Reminder Settings - Pengingat Berkala", true);
@@ -44,31 +41,50 @@ public class RecurringReminderDialog extends JDialog {
     }
 
     private void initUI() {
-        setLayout(new BorderLayout(10, 10));
-        setSize(520, 370);
+        JPanel root = new JPanel(new BorderLayout(0, 12));
+        root.setBackground(UITheme.BG_CREAM);
+        root.setBorder(new EmptyBorder(14, 16, 14, 16));
+        setContentPane(root);
+
+        setSize(540, 400);
         setResizable(false);
 
-        JPanel mainPanel = new JPanel();
+        UITheme.RoundedPanel mainPanel = new UITheme.RoundedPanel(UITheme.BG_WHITE, UITheme.LAVENDER_BORDER, 18);
         mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
-        mainPanel.setBorder(new EmptyBorder(12, 16, 12, 16));
+        mainPanel.setBorder(new EmptyBorder(14, 16, 14, 16));
 
         // 1. Activation checkbox
         chkEnabled.setSelected(reminderService.isRecurringEnabled());
-        chkEnabled.setFont(new Font("SansSerif", Font.BOLD, 13));
+        chkEnabled.setFont(UITheme.FONT_SUBTITLE);
+        chkEnabled.setOpaque(false);
         JPanel checkPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        checkPanel.setOpaque(false);
         checkPanel.add(chkEnabled);
         mainPanel.add(checkPanel);
         mainPanel.add(Box.createVerticalStrut(10));
 
         // 2. Interval Config Panel
         JPanel intervalPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
-        intervalPanel.add(new JLabel("Ingatkan setiap:"));
-        spnInterval.setPreferredSize(new Dimension(70, 24));
+        intervalPanel.setOpaque(false);
+        JLabel lblEvery = new JLabel("Ingatkan setiap:");
+        lblEvery.setFont(UITheme.FONT_BOLD);
+        JLabel lblMin = new JLabel("Menit");
+        lblMin.setFont(UITheme.FONT_BOLD);
+        intervalPanel.add(lblEvery);
+        spnInterval.setPreferredSize(new Dimension(74, 26));
         intervalPanel.add(spnInterval);
-        intervalPanel.add(new JLabel("Menit"));
+        intervalPanel.add(lblMin);
 
-        JPanel presetPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
-        presetPanel.add(new JLabel("Pilihan Cepat:"));
+        btnPreset15.setMargin(new Insets(4, 10, 4, 10));
+        btnPreset30.setMargin(new Insets(4, 10, 4, 10));
+        btnPreset60.setMargin(new Insets(4, 10, 4, 10));
+        btnPreset120.setMargin(new Insets(4, 10, 4, 10));
+
+        JPanel presetPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+        presetPanel.setOpaque(false);
+        JLabel lblQuick = new JLabel("Pilihan Cepat:");
+        lblQuick.setFont(UITheme.FONT_BOLD);
+        presetPanel.add(lblQuick);
         presetPanel.add(btnPreset15);
         presetPanel.add(btnPreset30);
         presetPanel.add(btnPreset60);
@@ -79,42 +95,42 @@ public class RecurringReminderDialog extends JDialog {
         mainPanel.add(Box.createVerticalStrut(12));
 
         // 3. Preview Box
-        JPanel previewPanel = new JPanel(new GridLayout(2, 1, 4, 4));
-        previewPanel.setBorder(new CompoundBorder(
-                BorderFactory.createTitledBorder(
-                        BorderFactory.createEtchedBorder(EtchedBorder.LOWERED),
-                        "Pratinjau Notifikasi Pop-up (SystemTray)",
-                        TitledBorder.LEFT,
-                        TitledBorder.TOP,
-                        new Font("SansSerif", Font.BOLD, 12)
-                ),
-                new EmptyBorder(8, 12, 8, 12)
-        ));
+        UITheme.RoundedPanel previewPanel = new UITheme.RoundedPanel(UITheme.LEMON_BG, UITheme.LEMON_BORDER, 16);
+        previewPanel.setLayout(new GridLayout(3, 1, 2, 4));
+        previewPanel.setBorder(new EmptyBorder(10, 14, 10, 14));
 
-        lblPreviewTitle.setFont(new Font("SansSerif", Font.BOLD, 13));
-        lblPreviewTitle.setForeground(new Color(25, 75, 140));
-        lblPreviewBody.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        JLabel lblPrevBadge = new JLabel("PRATINJAU NOTIFIKASI DESKTOP");
+        lblPrevBadge.setFont(UITheme.FONT_SMALL);
+        lblPrevBadge.setForeground(UITheme.LEMON_DARK);
 
+        lblPreviewTitle.setFont(UITheme.FONT_SUBTITLE);
+        lblPreviewTitle.setForeground(UITheme.TEXT_DARK);
+        lblPreviewBody.setFont(UITheme.FONT_BODY);
+        lblPreviewBody.setForeground(UITheme.LEMON_DARK);
+
+        previewPanel.add(lblPrevBadge);
         previewPanel.add(lblPreviewTitle);
         previewPanel.add(lblPreviewBody);
         mainPanel.add(previewPanel);
 
-        add(mainPanel, BorderLayout.CENTER);
+        root.add(mainPanel, BorderLayout.CENTER);
 
         // 4. Bottom Buttons
         JPanel bottomBar = new JPanel(new BorderLayout());
-        bottomBar.setBorder(new EmptyBorder(0, 16, 12, 16));
+        bottomBar.setOpaque(false);
 
         JPanel leftActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        leftActions.setOpaque(false);
         leftActions.add(btnTestNotification);
 
-        JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        rightActions.add(btnSave);
+        JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        rightActions.setOpaque(false);
         rightActions.add(btnCancel);
+        rightActions.add(btnSave);
 
         bottomBar.add(leftActions, BorderLayout.WEST);
         bottomBar.add(rightActions, BorderLayout.EAST);
-        add(bottomBar, BorderLayout.SOUTH);
+        root.add(bottomBar, BorderLayout.SOUTH);
 
         // Wire Events
         btnPreset15.addActionListener(e -> spnInterval.setValue(15));
@@ -151,9 +167,9 @@ public class RecurringReminderDialog extends JDialog {
             String timeStr = h > 0 ? (h + "h " + m + "m") : (m + "m");
 
             if (count > 0) {
-                lblPreviewBody.setText(count + " tontonan masih belum selesai (total sisa waktu: ~" + timeStr + "). Waktunya lanjut nonton!");
+                lblPreviewBody.setText(count + " tontonan masih belum selesai (sisa waktu: ~" + timeStr + ").");
             } else {
-                lblPreviewBody.setText("Semua tontonan selesai! Tidak ada tontonan yang tertunda saat ini.");
+                lblPreviewBody.setText("Semua tontonan selesai! Tidak ada tontonan yang tertunda.");
             }
         } catch (Exception e) {
             lblPreviewBody.setText("X tontonan masih belum selesai. Waktunya lanjut nonton!");

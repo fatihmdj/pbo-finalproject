@@ -4,20 +4,19 @@ import com.watchlist.repository.DatabaseManager;
 import com.watchlist.repository.WatchItemRepository;
 import com.watchlist.service.ReminderService;
 import com.watchlist.ui.MainFrame;
+import com.watchlist.ui.UITheme;
 
 import javax.swing.*;
-import javax.swing.plaf.metal.MetalLookAndFeel;
-import javax.swing.plaf.metal.OceanTheme;
 
 public class App {
     public static void main(String[] args) {
-        // Set Metal Look and Feel with Ocean Theme
+        // Use clean cross-platform Look and Feel & apply Pastel Candy-Pop theme defaults
         try {
-            MetalLookAndFeel.setCurrentTheme(new OceanTheme());
-            UIManager.setLookAndFeel(new MetalLookAndFeel());
+            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
         } catch (Exception e) {
-            System.err.println("Could not set Metal/Ocean Look and Feel: " + e.getMessage());
+            System.err.println("Could not set Look and Feel: " + e.getMessage());
         }
+        UITheme.applyGlobalDefaults();
 
         // Initialize Database & Repository
         DatabaseManager databaseManager = new DatabaseManager();
