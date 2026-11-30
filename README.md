@@ -22,25 +22,29 @@ java -jar target/watchlist-app-1.0.0-SNAPSHOT.jar
 1. **Dashboard & Analitik Waktu (Time-Awareness):**
    - Menghitung total jam backlog tontonan yang tersisa secara akurat: `(total - watched) * duration`.
    - Menampilkan total jam tontonan yang telah diselesaikan (*completed*).
-   - Menampilkan jumlah item per status secara real-time.
+   - Menampilkan ringkasan jumlah item berdasarkan status tontonan (*Complete* dan *Not Complete*) secara real-time.
 2. **Interactive Watchlist Table (Gaya Klasik Metal + Ocean):**
    - Tampilan UI berbasis pure Java Swing dengan tema klasik Java Metal (Ocean).
-   - Kolom tabel dapat diurutkan (*sorting*) dengan mengklik judul kolom.
+   - Fitur pengurutan tabel (*sorting*) berdasarkan Title, Progress, dan Remaining Time.
    - Kolom progres dilengkapi dengan visualisasi progress bar.
-3. **Pencarian Real-Time & Filter Dinamis:**
+   - Tombol pengubah progres episode (+ dan -) langsung di dalam baris tabel tanpa perlu memilih (*select*) baris terlebih dahulu.
+3. **Pencarian Real-Time & Filter Multi-Kategori:**
    - Filter pencarian judul instan (*live search*) saat mengetik.
-   - Filter dropdown berdasarkan Status dan Platform streaming.
-4. **Quick Progress (+1 Episode):**
-   - Tombol cepat untuk menambah episode yang ditonton.
-   - Otomatis mengubah status menjadi `COMPLETED` saat jumlah episode yang ditonton mencapai total episode.
-5. **Auto-Fill Anime Metadata (Jikan REST API v4):**
-   - Pencarian judul anime ke database MyAnimeList secara gratis (tanpa API key).
-   - Mengisi judul, sinopsis, total episode, durasi rata-rata, dan poster secara otomatis.
-6. **Random Picker:**
-   - Fitur pemilihan tontonan acak (*What to Watch Tonight?*) dari daftar `PLAN_TO_WATCH` dengan filter batas waktu (menit) dan tag suasana hati (*mood*).
-   - Tombol langsung untuk membuka tautan tontonan di browser default.
-7. **Pengingat Desktop (Desktop Reminders):**
-   - Background scheduler yang memeriksa jadwal pengingat setiap 30 detik dan memicu notifikasi native SystemTray.
+   - Filter dropdown dinamis berdasarkan Status (*All, Complete, Not Complete*), Platform streaming, dan Tipe Media (*Movie, Series, Anime*).
+4. **Pembaruan Progres Cepat & Otomasi Status:**
+   - Penyesuaian progres episode dapat dilakukan langsung per baris melalui tombol aksi.
+   - Otomatis memperbarui status menjadi `COMPLETE` saat jumlah episode yang ditonton mencapai total episode.
+5. **Auto-Fill Metadata Multi-API (AniList, Jikan, dan OMDb):**
+   - Pencarian metadata anime menggunakan **AniList GraphQL API** sebagai sumber utama tanpa API key, dengan fallback otomatis ke **Jikan REST API v4** (MyAnimeList).
+   - Pencarian metadata film (*movie*) dan serial (*series*) terintegrasi dengan **OMDb API** (2-step query) untuk mengisi judul, poster, durasi, dan sinopsis secara otomatis.
+   - Tombol pencarian metadata pada form input menyesuaikan fungsi dan labelnya secara dinamis sesuai tipe media yang dipilih.
+6. **Random Picker (Gacha Picker):**
+   - Fitur pemilihan tontonan acak (*What to Watch Tonight?*) dari daftar tontonan yang belum selesai (*Not Complete*) dengan filter batas waktu maksimal (menit) dan tag suasana hati (*mood*).
+   - Menampilkan informasi rincian hasil roll dan tombol langsung untuk membuka tautan platform tontonan di browser default.
+7. **Pengingat Desktop Fleksibel (Desktop Reminders):**
+   - **Pengingat Jadwal Spesifik:** Pemilihan tanggal dan jam interaktif menggunakan spinner serta tombol preset (*Hari Ini, Besok, +1 Jam*) tanpa perlu mengetik manual.
+   - **Pengingat Berkala (Recurring Reminder):** Notifikasi pengingat berulang dengan interval waktu yang dapat ditentukan untuk memantau sisa tontonan yang belum selesai.
+   - Background scheduler yang memicu notifikasi native SystemTray.
 8. **Backup & Restore (JSON):**
    - Kemudahan ekspor seluruh data ke format JSON dan impor kembali ke database SQLite.
 
