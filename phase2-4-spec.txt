@@ -1,0 +1,146 @@
+================================================================================
+ORCA WORKER TASK ASSIGNMENT: Phase 2, 3 & 4 - Swing UI, Jikan API, Backup & Reminders
+PROJECT: Local Java Swing WatchList Desktop App (PBO Final Project)
+DIRECTORY: C:\Users\fatih\orca\projects\pbo-finalproject
+TARGET: Pure Java Swing (MetalLookAndFeel + OceanTheme, NO external UI libs)
+================================================================================
+
+OBJECTIVE:
+Implement the remaining phases (Phase 2, 3, and 4) to deliver a complete, fully functioning, pure Java Swing desktop application.
+
+STACK & CONSTRAINTS:
+- 100% pure Java Swing (javax.swing.*, java.awt.*). NO JavaFX, NO external UI dependencies (FlatLaf, etc.).
+- Look & Feel: Classic Java Metal with Ocean theme:
+  UIManager.setLookAndFeel(new javax.swing.plaf.metal.MetalLookAndFeel());
+  javax.swing.plaf.metal.MetalLookAndFeel.setCurrentTheme(new javax.swing.plaf.metal.OceanTheme());
+- HTTP & JSON: java.net.http.HttpClient (built-in) + com.fasterxml.jackson.databind.ObjectMapper
+- Threading: SwingWorker for background API calls and long operations so the Swing UI never freezes.
+
+DETAILED REQUIREMENTS BY COMPONENT:
+
+1. SERVICE LAYER (`com.watchlist.service`):
+   a. `MetadataApiService.java`:
+      - Jikan API v4 (anime search, NO API key required).
+      - Endpoint: `https://api.jikan.moe/v4/anime?q={encoded_title}&limit=5`
+      - Methods:
+        - `List<WatchItem> searchAnime(String query)`: synchronous HTTP GET, parse JSON with Jackson, extract:
+          - title: `data[i].title`
+          - synopsis: `data[i].synopsis`
+          - total_episodes: `data[i].episodes` (default to 1 if null)
+          - avg_duration_min: parse from `data[i].duration` (e.g. "24 min per ep" -> 24; default to 24 if null/unparseable)
+          - poster_url: `data[i].images.jpg.image_url`
+          - media_type: MediaType.ANIME
+          - status: WatchStatus.PLAN_TO_WATCH
+        - Handle HTTP 429 rate limit gracefully (retry once after 1 second).
+
+   b. `BackupService.java`:
+      - Methods:
+        - `void exportToJson(File targetFile, List<WatchItem> items)`: serialize items to JSON via Jackson.
+        - `List<WatchItem> importFromJson(File sourceFile)`: deserialize JSON to List<WatchItem>.
+        - `void backupToDatabase(File sourceFile, WatchItemRepository repo)`: import items and insert into SQLite.
+
+   c. `ReminderService.java`:
+      - Uses `ScheduledExecutorService` (runs periodic check every 30-60 seconds).
+      - Checks `WatchItemRepository` for items with `reminder_at <= LocalDateTime.now()` where status != COMPLETED.
+      - Displays notification:
+        - If `SystemTray.isSupported()`, display `TrayIcon.displayMessage(...)`.
+        - If tray is not supported or icon creation fails, fallback gracefully (e.g., non-blocking JOptionPane / notification popup or log).
+      - Update or clear the `reminder_at` once notified so it does not repeat continuously.
+      - Provide `start()` and `stop()` lifecycle methods.
+
+2. UI LAYER (`com.watchlist.ui`):
+   a. `SummaryPanel.java`:
+      - Extends `JPanel` with `BorderFactory.createTitledBorder("Watchlist Summary & Time Analytics")` and `EtchedBorder`.
+      - Displays metrics in a clean grid:
+        - Total Backlog Watch Time (formatted: e.g. "45h 20m")
+        - Total Completed Watch Time (formatted: e.g. "12h 40m")
+        - Plan to Watch count, Watching count, On Hold count, Completed count.
+      - Method `updateStats(Map<String, Object> stats)` to refresh labels.
+
+   b. `AddEditDialog.java`:
+      - Extends `JDialog` (modal).
+      - Form fields using GridBagLayout:
+        - Title (JTextField)
+        - Media Type (JComboBox<MediaType>: MOVIE, SERIES, ANIME)
+        - Status (JComboBox<WatchStatus>: PLAN_TO_WATCH, WATCHING, ON_HOLD, COMPLETED)
+        - Total Episodes (JSpinner, min 1)
+        - Watched Episodes (JSpinner, min 0)
+        - Average Duration in Minutes (JSpinner, min 1, default 24)
+        - Platform Name (JTextField, e.g. "Netflix", "Crunchyroll", "YouTube", "Local")
+        - Platform URL / Path (JTextField)
+        - Mood Tags (JTextField, comma-separated e.g. "action,comedy")
+        - Reminder At (JTextField or simple date/time picker, ISO-8601 string: YYYY-MM-DDTHH:MM)
+        - Synopsis (JTextArea wrapped in JScrollPane)
+      - [Auto-Fill Anime (Jikan)] Button:
+        - Prompts for anime title or uses the current Title text field.
+        - Shows a loading indicator or cursor.
+        - Uses SwingWorker to call `MetadataApiService.searchAnime`.
+        - If multiple results, shows a simple selection dialog (`JOptionPane.showInputDialog` with array of titles).
+        - Automatically fills Title, Synopsis, Total Episodes, Avg Duration, Poster URL, and sets Media Type to ANIME.
+      - Save and Cancel buttons with validation.
+      - Method `WatchItem getItem()` to return created/edited item.
+
+   c. `GachaPickerDialog.java`:
+      - Extends `JDialog` (modal).
+      - Purpose: Random "What to Watch Tonight?" selector.
+      - Inputs:
+        - Max Available Minutes (JSpinner, e.g. 30, 60, 120; 0 for no limit)
+        - Mood Tag (JTextField, optional)
+      - [Pick Random!] Button:
+        - Queries `WatchItemRepository.getRandomPlanToWatch(...)`.
+        - Displays result in a highlighted result panel: Title, Type, Episodes, Remaining Time, Platform.
+      - [Launch Platform URL] Button:
+        - Opens `platform_url` via `Desktop.getDesktop().browse(URI)` (or local file via Desktop.open).
+      - [Pick Again] and [Close] buttons.
+
+   d. `WatchListPanel.java` (or embedded inside `MainFrame.java`):
+      - Top Filter Bar:
+        - Status Filter dropdown (All, Plan to Watch, Watching, On Hold, Completed)
+        - Platform Filter dropdown (All, + distinct platforms from DB)
+        - Search text field (real-time filtering via DocumentListener)
+        - [Add Item] button
+        - [Gacha Picker 🎲] button
+      - Center:
+        - `JTable` inside `JScrollPane` with `DefaultTableModel`.
+        - Columns: ID, Title, Type, Status, Progress (watched/total), Remaining Time, Platform.
+        - Custom `TableCellRenderer` for Progress column: shows formatted string or `JProgressBar`.
+        - `TableRowSorter` enabled for sorting by clicking headers.
+      - Bottom Action Bar:
+        - [+1 Episode] button: increments watched episode of selected item, auto-completes if watched == total, refreshes table & summary.
+        - [Edit] button: opens `AddEditDialog` with selected item data.
+        - [Delete] button: confirms and deletes selected item.
+        - [Launch URL] button: opens platform URL of selected item in default browser.
+        - Status label showing total visible items (e.g. "Showing 15 of 24 items").
+
+   e. `MainFrame.java`:
+      - Extends `JFrame`.
+      - Sets Title: "Local WatchList - Time-Aware Desktop App".
+      - Sets default close operation (stops ReminderService before exit).
+      - Menu Bar:
+        - File -> Export Backup (JSON), Import Backup (JSON), Exit
+        - Tools -> Gacha Random Picker, Refresh Data
+        - Help -> About (PBO Final Project description)
+      - Layout:
+        - North: `SummaryPanel`
+        - Center: Table and filters
+        - South: Action buttons and status bar
+      - Wires all events, repository calls, and updates smoothly.
+
+3. ENTRY POINT (`com.watchlist.App.java`):
+   - Initializes `DatabaseManager` and runs migrations.
+   - Sets MetalLookAndFeel and OceanTheme.
+   - Initializes `ReminderService` and starts it.
+   - Launches `MainFrame` on Event Dispatch Thread (`SwingUtilities.invokeLater`).
+
+4. VERIFICATION & TESTS:
+   - Ensure existing unit tests in `src/test/java` still pass.
+   - Add unit tests for `MetadataApiServiceTest.java` (mock or offline parser test) and `BackupServiceTest.java`.
+   - Run `mvn clean test` and verify all tests pass.
+   - Verify build: `mvn clean package` creates the runnable JAR in `target/`.
+
+DONE CRITERIA:
+1. All files compiled cleanly without errors.
+2. All unit tests pass with `mvn test`.
+3. Application launches properly and all features (CRUD, +1 Ep, Filter/Search, Summary, Gacha, Backup, Reminder, Jikan search) are wired and working.
+4. Report completion with summary of created files and test results.
+================================================================================

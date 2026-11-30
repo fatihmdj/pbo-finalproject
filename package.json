@@ -1,0 +1,11 @@
+{
+  "name": "watchlist-desktop-app",
+  "version": "1.0.0",
+  "description": "Local Java Swing WatchList Desktop App",
+  "scripts": {
+    "dev": "mvnw.cmd compile exec:java",
+    "build": "mvnw.cmd clean package -DskipTests",
+    "test": "mvnw.cmd test",
+    "start": "mvnw.cmd compile exec:java"
+  }
+}

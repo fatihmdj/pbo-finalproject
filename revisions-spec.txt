@@ -1,0 +1,173 @@
+# TASK SPECIFICATION: 5 REVISIONS FOR WATCHLIST DESKTOP APP
+
+You are a worker agent executing 5 revisions on the WatchList Desktop App (Java Swing + SQLite).
+Project location: C:\Users\fatih\orca\projects\pbo-finalproject
+Compiler / Test tool: Use `.\mvnw.cmd test` and `.\mvnw.cmd compile` and `.\mvnw.cmd clean package -DskipTests`.
+Do NOT introduce external UI libraries. Keep 100% pure Java Swing (Java 17 compatibility).
+
+---
+
+## ORDER OF IMPLEMENTATION & DETAILS:
+
+### STEP 1: Model & Database Layer (Revision 2 & Revision 4)
+1. **`src/main/java/com/watchlist/model/WatchStatus.java`**:
+   - Change enum values to:
+     ```java
+     package com.watchlist.model;
+
+     public enum WatchStatus {
+         NOT_COMPLETE("Not Complete"),
+         COMPLETE("Complete");
+
+         private final String displayName;
+
+         WatchStatus(String displayName) {
+             this.displayName = displayName;
+         }
+
+         public String getDisplayName() {
+             return displayName;
+         }
+
+         @Override
+         public String toString() {
+             return displayName;
+         }
+     }
+     ```
+2. **`src/main/resources/com/watchlist/sql/schema.sql`**:
+   - Set default status to `'NOT_COMPLETE'`.
+3. **`src/main/java/com/watchlist/repository/WatchItemRepository.java`**:
+   - Update `save()` and `update()` to use `WatchStatus.NOT_COMPLETE` as default if status is null.
+   - Update `incrementEpisode(int id)`:
+     ```java
+     public void incrementEpisode(int id) {
+         WatchItem item = findById(id);
+         if (item == null) return;
+         int newEpisodes = Math.min(item.getTotalEpisodes(), item.getWatchedEpisodes() + 1);
+         item.setWatchedEpisodes(newEpisodes);
+         if (newEpisodes >= item.getTotalEpisodes()) {
+             item.setStatus(WatchStatus.COMPLETE);
+         }
+         update(item);
+     }
+     ```
+   - Add `decrementEpisode(int id)`:
+     ```java
+     public void decrementEpisode(int id) {
+         WatchItem item = findById(id);
+         if (item == null) return;
+         int newEpisodes = Math.max(0, item.getWatchedEpisodes() - 1);
+         item.setWatchedEpisodes(newEpisodes);
+         if (newEpisodes < item.getTotalEpisodes()) {
+             item.setStatus(WatchStatus.NOT_COMPLETE);
+         }
+         update(item);
+     }
+     ```
+   - Update `findAll(...)` to accept `MediaType typeFilter`:
+     ```java
+     public List<WatchItem> findAll(WatchStatus statusFilter, MediaType typeFilter, String searchKeyword, String platformFilter)
+     ```
+     If `typeFilter != null`, append ` AND media_type = ?` with `typeFilter.name()`.
+     Keep an overloaded `findAll(WatchStatus statusFilter, String searchKeyword, String platformFilter)` calling `findAll(statusFilter, null, searchKeyword, platformFilter)` for backward compatibility.
+   - Rename/update `getRandomPlanToWatch` to `getRandomUnfinished(Integer maxMinutes, String moodTag)`:
+     `SELECT * FROM watch_items WHERE status = 'NOT_COMPLETE'` (and keep backward-compatible alias `getRandomPlanToWatch` calling it).
+   - In `mapRow(ResultSet rs)`:
+     Handle mapping safely: if status is old value ("PLAN_TO_WATCH", "WATCHING", "ON_HOLD"), map to `WatchStatus.NOT_COMPLETE`. If "COMPLETED" or "COMPLETE", map to `WatchStatus.COMPLETE`.
+   - In `getDashboardStats()`:
+     - `totalBacklogMinutes`: `SUM(CASE WHEN status = 'NOT_COMPLETE' THEN MAX(0, total_episodes - watched_episodes) * avg_duration_min ELSE 0 END)`
+     - `totalCompletedMinutes`: `SUM(CASE WHEN status = 'COMPLETE' THEN watched_episodes * avg_duration_min ELSE 0 END)`
+     - Count `notCompleteCount` and `completeCount`.
+
+4. **`src/main/java/com/watchlist/ui/SummaryPanel.java`**:
+   - Display:
+     - `Backlog Watch Time`
+     - `Completed Watch Time`
+     - `Not Complete Items` (count)
+     - `Completed Items` (count)
+     - `Total Items` (count)
+   - Layout: clean 2-row grid.
+
+5. **`src/main/java/com/watchlist/ui/GachaPickerDialog.java`**:
+   - Update calls to `repository.getRandomUnfinished(...)`.
+   - Update UI labels to reflect "Unfinished Watchlist".
+
+---
+
+### STEP 2: Table Buttons `+` and `-` (Revision 1)
+1. **Create `src/main/java/com/watchlist/ui/EpisodeButtonsCellRenderer.java` and `EpisodeButtonsCellEditor.java`**:
+   - Columns in `MainFrame`:
+     `"ID", "Title", "Type", "Status", "Progress", "Episodes (+/-)", "Remaining Time", "Platform"`
+   - For column `"Episodes (+/-)"` (or index 5):
+     Renderer & Editor display a panel containing:
+     - A `JButton` `[-]`
+     - A `JLabel` showing `watched / total` (e.g. `3 / 12`)
+     - A `JButton` `[+]`
+   - When `+` button is clicked:
+     Directly invoke `repository.incrementEpisode(itemId)` and refresh `mainFrame.refreshAllData()`.
+   - When `-` button is clicked:
+     Directly invoke `repository.decrementEpisode(itemId)` and refresh `mainFrame.refreshAllData()`.
+   - Ensure clicking the buttons works directly without requiring row pre-selection! (Standard TableCellEditor handles mouse clicks on the buttons immediately).
+2. **Remove the old `btnIncrementEp` ("+1 Episode")**:
+   - Remove `btnIncrementEp` from bottom-left action buttons in `MainFrame.java`.
+
+---
+
+### STEP 3: Table Sorting (Revision 3)
+1. In `MainFrame.java`:
+   - Setup `TableRowSorter<DefaultTableModel>` with custom comparators:
+     - **Title** (column 1): `String.CASE_INSENSITIVE_ORDER`
+     - **Progress** (column 4): Compare percentage numeric value extracted from `"X/Y (Z%)"`
+     - **Episodes (+/-)** (column 5): Compare watched episodes integer
+     - **Remaining Time** (column 6): Compare numeric minutes extracted from `"X min"`
+   - Ensure clicking column headers sorts ascending/descending accurately based on numeric values!
+
+---
+
+### STEP 4: Media Type Filter (Revision 4)
+1. In `MainFrame.java`:
+   - Add `JComboBox<String> cmbTypeFilter` to `filterBar`:
+     Options: `"All Types"`, `"MOVIE"`, `"SERIES"`, `"ANIME"`.
+   - Hook up `cmbTypeFilter.addActionListener(e -> filterTableData());`
+   - In `filterTableData()`:
+     Parse selected `MediaType` and pass it to `repository.findAll(statusFilter, typeFilter, keyword, platformFilter)`.
+
+---
+
+### STEP 5: Reminder Date & Time Picker (Revision 5)
+1. In `src/main/java/com/watchlist/ui/AddEditDialog.java`:
+   - Replace manual `JTextField txtReminderAt` with a pure Java Swing Date & Time component:
+     - `JCheckBox chkReminder = new JCheckBox("Enable Reminder");`
+     - Date Spinner: `JSpinner spnDate = new JSpinner(new SpinnerDateModel());` formatted as `yyyy-MM-dd`.
+     - Hour Spinner: `JSpinner spnHour = new JSpinner(new SpinnerNumberModel(20, 0, 23, 1));`
+     - Minute Spinner: `JSpinner spnMinute = new JSpinner(new SpinnerNumberModel(0, 0, 59, 5));`
+     - Preset buttons:
+       - `[Today]` -> sets date to today
+       - `[Tomorrow]` -> sets date to tomorrow
+       - `[+1 Hour]` -> adds 1 hour to current time
+     - When `chkReminder` is unchecked, disable the date/time spinners and preset buttons.
+   - When saving (`onSave()`):
+     - If `chkReminder.isSelected()`, format as ISO-8601 string: `yyyy-MM-dd'T'HH:mm:00` and store in `item.setReminderAt(...)`.
+     - If not selected, set `item.setReminderAt(null)`.
+   - When loading (`loadItemData()`):
+     - If `item.getReminderAt()` exists, check `chkReminder`, parse date/time into spinners.
+     - If null, uncheck `chkReminder` and disable spinners.
+   - Status dropdown in `AddEditDialog`:
+     - Only `NOT_COMPLETE` and `COMPLETE`.
+
+---
+
+### STEP 6: Unit Tests & Rebuild
+1. Update `src/test/java/com/watchlist/WatchItemRepositoryTest.java`:
+   - Update tests to use `WatchStatus.NOT_COMPLETE` and `WatchStatus.COMPLETE`.
+   - Test `decrementEpisode()` and verify auto-toggle status between NOT_COMPLETE and COMPLETE.
+   - Test `findAll` with `typeFilter`.
+   - Test `getRandomUnfinished()`.
+2. Update `src/test/java/com/watchlist/BackupServiceTest.java`:
+   - Update status references to `WatchStatus.COMPLETE` / `WatchStatus.NOT_COMPLETE`.
+3. Run `.\mvnw.cmd test`:
+   - MUST pass all unit tests with 0 failures, 0 errors.
+4. Run `.\mvnw.cmd clean package -DskipTests`:
+   - Produce updated Fat JAR targeting Java 17.
+5. Report completion with summary of changes and test results.

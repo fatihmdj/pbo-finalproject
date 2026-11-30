@@ -1,0 +1,101 @@
+================================================================================
+ORCA WORKER TASK ASSIGNMENT: Phase 1 - Foundation & SQLite Layer
+PROJECT: Local Java Swing WatchList Desktop App (PBO Final Project)
+DIRECTORY: C:\Users\fatih\orca\projects\pbo-finalproject
+TARGET: Java 21, Maven, SQLite, JUnit 5
+================================================================================
+
+OBJECTIVE:
+Implement Phase 1 according to PLAN.md and implementation-plan.md.
+Specifically, create the Maven project, database schema, model classes, repository layer, and JUnit 5 unit tests.
+All UI in later phases will be 100% pure Java Swing (no JavaFX, no external UI libraries).
+
+DETAILED INSTRUCTIONS:
+
+1. Create `pom.xml`:
+   - Java 21 (<maven.compiler.source>21</maven.compiler.source>, <maven.compiler.target>21</maven.compiler.target>)
+   - Dependencies:
+     - `org.xerial:sqlite-jdbc:3.45.3.0`
+     - `com.fasterxml.jackson.core:jackson-databind:2.17.1`
+     - `org.junit.jupiter:junit-jupiter:5.10.3` (test scope)
+   - Plugins:
+     - `maven-compiler-plugin:3.13.0`
+     - `maven-surefire-plugin:3.2.5`
+     - `maven-jar-plugin` or `maven-shade-plugin` configured with Main-Class `com.watchlist.App`
+
+2. Create `src/main/resources/com/watchlist/sql/schema.sql`:
+   ```sql
+   CREATE TABLE IF NOT EXISTS watch_items (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       title TEXT NOT NULL,
+       media_type TEXT NOT NULL DEFAULT 'SERIES', -- 'MOVIE', 'SERIES', 'ANIME'
+       synopsis TEXT,
+       total_episodes INTEGER NOT NULL DEFAULT 1,
+       watched_episodes INTEGER NOT NULL DEFAULT 0,
+       avg_duration_min INTEGER NOT NULL DEFAULT 24,
+       platform_name TEXT,                        -- e.g., 'Netflix', 'Crunchyroll', 'YouTube', 'Local'
+       platform_url TEXT,                         -- URL or local file path
+       status TEXT NOT NULL DEFAULT 'PLAN_TO_WATCH', -- 'PLAN_TO_WATCH', 'WATCHING', 'ON_HOLD', 'COMPLETED'
+       mood_tags TEXT,                            -- Comma-separated tags, e.g., 'chill,comedy'
+       reminder_at TEXT,                          -- ISO-8601 datetime string (nullable)
+       poster_url TEXT,
+       created_at TEXT NOT NULL,
+       updated_at TEXT NOT NULL
+   );
+
+   CREATE INDEX IF NOT EXISTS idx_watch_items_status ON watch_items(status);
+   CREATE INDEX IF NOT EXISTS idx_watch_items_platform ON watch_items(platform_name);
+   ```
+
+3. Create Model classes in `com.watchlist.model`:
+   - `MediaType.java`: enum (MOVIE, SERIES, ANIME)
+   - `WatchStatus.java`: enum (PLAN_TO_WATCH, WATCHING, ON_HOLD, COMPLETED)
+   - `WatchItem.java`: POJO containing all fields matching schema.sql
+     Helper methods:
+     - `getRemainingEpisodes()` -> `Math.max(0, totalEpisodes - watchedEpisodes)`
+     - `getRemainingMinutes()` -> `getRemainingEpisodes() * avgDurationMin`
+     - `getProgressPercent()` -> calculate progress percentage (0.0 to 100.0)
+     - Standard getters/setters, constructor, toString()
+
+4. Create Repository classes in `com.watchlist.repository`:
+   - `DatabaseManager.java`:
+     - Allow specifying custom JDBC URL (for testing `jdbc:sqlite::memory:`) or default to `System.getProperty("user.home") + "/.watchlist/watchlist.db"`
+     - Auto-create parent directory `~/.watchlist` if it doesn't exist
+     - Connection management: `getConnection()`
+     - Schema execution: read `schema.sql` from classpath resource and execute DDL on connection initialization
+     - Configure PRAGMA: `PRAGMA journal_mode=WAL;` and `PRAGMA foreign_keys=ON;`
+   - `WatchItemRepository.java`:
+     - Uses `DatabaseManager` to obtain connections
+     - Parameterized SQL queries (PreparedStatement):
+       - `WatchItem save(WatchItem item)` (INSERT)
+       - `WatchItem update(WatchItem item)` (UPDATE)
+       - `void delete(int id)` (DELETE)
+       - `WatchItem findById(int id)` (SELECT by id)
+       - `List<WatchItem> findAll(WatchStatus statusFilter, String searchKeyword, String platformFilter)` (Filtered query)
+       - `void incrementEpisode(int id)`:
+         Atomically increase watched_episodes by 1. If watched_episodes reaches or exceeds total_episodes, automatically update status to COMPLETED.
+       - `WatchItem getRandomPlanToWatch(Integer maxMinutes, String moodTag)`:
+         Query random item from PLAN_TO_WATCH with optional max duration and mood filter:
+         `SELECT * FROM watch_items WHERE status = 'PLAN_TO_WATCH' ... ORDER BY RANDOM() LIMIT 1`
+       - `Map<String, Object> getDashboardStats()`:
+         Run SQL aggregations (`SUM`, `COUNT`) to get:
+         - totalBacklogMinutes: SUM((total_episodes - watched_episodes) * avg_duration_min) for PLAN_TO_WATCH and WATCHING
+         - totalCompletedMinutes: SUM(watched_episodes * avg_duration_min) for COMPLETED
+         - counts per status (planToWatchCount, watchingCount, onHoldCount, completedCount)
+
+5. Create Unit Tests in `src/test/java/com/watchlist/`:
+   - `DatabaseManagerTest.java`: Test in-memory DB creation, schema initialization, PRAGMA.
+   - `WatchItemRepositoryTest.java`:
+     - Test CRUD operations
+     - Test incrementEpisode (+1 logic and auto-completion)
+     - Test getRandomPlanToWatch
+     - Test getDashboardStats
+
+6. Verification:
+   - Run `mvn clean test` and verify all tests pass with 0 failures and 0 errors.
+
+DONE CRITERIA:
+1. All files created and properly structured.
+2. `mvn test` passes cleanly.
+3. Report your progress and results.
+================================================================================

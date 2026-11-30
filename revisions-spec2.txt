@@ -1,0 +1,124 @@
+# TASK SPECIFICATION: PERIODIC REMINDER FEATURE & GACHA PICKER BUG FIX
+
+You are a worker agent working on the WatchList Desktop App (Java Swing + SQLite).
+Project location: C:\Users\fatih\orca\projects\pbo-finalproject
+Target bytecode: Java 17 release. Keep 100% pure Java Swing (no external UI libraries).
+
+---
+
+## TASK 1: FIX GACHA PICKER UI BUG (`src/main/java/com/watchlist/ui/GachaPickerDialog.java`)
+
+### Problem:
+In `GachaPickerDialog.java`, `controlsPanel` uses `FlowLayout`. When the window width is 480, `txtMoodTag` causes `btnPick` ("Pick Random!") to wrap to line 2, which gets cut off / overlapped by the `Roll Result` titled border (BorderLayout.CENTER).
+
+### Solution:
+1. Re-structure `controlsPanel`:
+   - Use `JPanel controlsPanel = new JPanel(); controlsPanel.setLayout(new BoxLayout(controlsPanel, BoxLayout.Y_AXIS));` or a clean 2-row layout with `EmptyBorder(10, 12, 10, 12)`.
+   - Row 1: `JPanel inputRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));`
+     Contains: `JLabel("Max Mins (0=Any):")`, `spnMaxMinutes`, `JLabel("Mood Tag:")`, `txtMoodTag` (set columns to 12).
+   - Row 2: `JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));`
+     Contains: `btnPick` ("🎲 Pick Random!").
+   - Add `inputRow` and `btnRow` into `controlsPanel`.
+2. In constructor:
+   - Set `setSize(520, 360);` and `setMinimumSize(new Dimension(500, 340));`.
+   - Ensure `Roll Result` panel and bottom buttons have ample padding and never overlap.
+
+---
+
+## TASK 2: IMPLEMENT PERIODIC RECURRING REMINDER FEATURE
+
+### 1. Update `src/main/java/com/watchlist/service/ReminderService.java`:
+- Use `java.util.prefs.Preferences` for saving settings:
+  ```java
+  private static final String PREF_KEY_ENABLED = "recurring_reminder_enabled";
+  private static final String PREF_KEY_INTERVAL = "recurring_reminder_interval_min";
+  private final java.util.prefs.Preferences prefs = java.util.prefs.Preferences.userNodeForPackage(ReminderService.class);
+  ```
+- Add fields:
+  ```java
+  private java.util.concurrent.ScheduledFuture<?> recurringTask;
+  ```
+- Methods:
+  - `public boolean isRecurringEnabled()`: returns `prefs.getBoolean(PREF_KEY_ENABLED, true);`
+  - `public int getRecurringIntervalMinutes()`: returns `prefs.getInt(PREF_KEY_INTERVAL, 30);`
+  - `public synchronized void updateRecurringSettings(boolean enabled, int intervalMinutes)`:
+    - Save to `prefs.putBoolean(PREF_KEY_ENABLED, enabled); prefs.putInt(PREF_KEY_INTERVAL, intervalMinutes);`
+    - Restart `recurringTask` with new interval:
+      ```java
+      if (recurringTask != null && !recurringTask.isDone()) {
+          recurringTask.cancel(false);
+      }
+      if (enabled && scheduler != null && !scheduler.isShutdown()) {
+          recurringTask = scheduler.scheduleWithFixedDelay(this::checkPeriodicBacklogReminder, intervalMinutes, intervalMinutes, TimeUnit.MINUTES);
+      }
+      ```
+  - In `start()`:
+    - In addition to checking item-specific reminders every 30s, also start the recurring backlog reminder task if enabled:
+      ```java
+      if (isRecurringEnabled()) {
+          int interval = getRecurringIntervalMinutes();
+          recurringTask = scheduler.scheduleWithFixedDelay(this::checkPeriodicBacklogReminder, interval, interval, TimeUnit.MINUTES);
+      }
+      ```
+  - `public void checkPeriodicBacklogReminder()`:
+    - Query `List<WatchItem> unfinished = repository.findAll(WatchStatus.NOT_COMPLETE, null, null);`
+    - If `!unfinished.isEmpty()`:
+      `int count = unfinished.size();`
+      `long totalMin = unfinished.stream().mapToLong(WatchItem::getRemainingMinutes).sum();`
+      `long hours = totalMin / 60;`
+      `long mins = totalMin % 60;`
+      `String timeStr = hours > 0 ? (hours + "h " + mins + "m") : (mins + "m");`
+      `String title = "WatchList: Pengingat Tontonan!";`
+      `String message = count + " tontonan masih belum selesai (sisa waktu ~" + timeStr + "). Waktunya lanjut nonton!";`
+      `if (trayIcon != null) { trayIcon.displayMessage(title, message, TrayIcon.MessageType.INFO); }`
+      `else { System.out.println("[RECURRING REMINDER] " + title + " - " + message); }`
+  - `public void triggerImmediateTestNotification()`:
+    - Simply calls `checkPeriodicBacklogReminder();`
+    - If `unfinished.isEmpty()`, display `"Semua tontonan Anda sudah selesai! Tidak ada backlog."` so test always shows visual feedback.
+
+### 2. Create `src/main/java/com/watchlist/ui/RecurringReminderDialog.java`:
+- Modal dialog (`JDialog` extends `JDialog`):
+  - Constructor: `public RecurringReminderDialog(Frame owner, ReminderService reminderService, WatchItemRepository repository)`
+  - Title: "Set Recurring Reminder"
+  - Components:
+    - `JCheckBox chkEnabled = new JCheckBox("Aktifkan Pengingat Berkala (Periodic Reminder)");`
+    - `JSpinner spnInterval = new JSpinner(new SpinnerNumberModel(reminderService.getRecurringIntervalMinutes(), 1, 1440, 5));`
+    - Preset buttons: `[15 Menit]`, `[30 Menit]`, `[1 Jam]`, `[2 Jam]`
+    - Live Preview box (EtchedBorder with title "Pratinjau Notifikasi"):
+      Shows sample notification text calculated from current unfinished items.
+    - Buttons:
+      - `btnTest = new JButton("🔔 Test Notifikasi Sekarang");` -> calls `reminderService.triggerImmediateTestNotification();`
+      - `btnSave = new JButton("Simpan");` -> calls `reminderService.updateRecurringSettings(chkEnabled.isSelected(), (int) spnInterval.getValue()); dispose();`
+      - `btnCancel = new JButton("Batal");` -> `dispose();`
+  - Clean layout, centered on owner, `pack()`.
+
+### 3. Update `src/main/java/com/watchlist/ui/MainFrame.java`:
+- Add menu item under `Tools` menu:
+  ```java
+  JMenuItem itemRecurringReminder = new JMenuItem("Periodic Reminder Settings... ⏰");
+  itemRecurringReminder.addActionListener(e -> onOpenRecurringReminder());
+  menuTools.add(itemRecurringReminder);
+  ```
+- Add button in `filterBar` (right after `btnGacha`):
+  ```java
+  private final JButton btnReminderSettings = new JButton("⏰ Set Reminder");
+  btnReminderSettings.addActionListener(e -> onOpenRecurringReminder());
+  filterBar.add(btnReminderSettings);
+  ```
+- Add handler method:
+  ```java
+  private void onOpenRecurringReminder() {
+      RecurringReminderDialog dialog = new RecurringReminderDialog(this, reminderService, repository);
+      dialog.setVisible(true);
+  }
+  ```
+
+---
+
+## TASK 3: VERIFICATION & PACKAGING
+
+1. Run `.\mvnw.cmd test`:
+   - All tests must pass with 0 failures, 0 errors.
+2. Run `.\mvnw.cmd clean package -DskipTests`:
+   - Build final standalone Fat JAR `target/watchlist-app-1.0.0-SNAPSHOT.jar`.
+3. Report completion and test results.
